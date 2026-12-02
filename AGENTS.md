@@ -1,6 +1,69 @@
-# AGENTS.md
+> 全局规范见 `.agents/AGENTS.md`。开工前先读它，再读本文件。
 
-> 官方系统 AGENTS.md 集合在 `.agents/`，来自 [Project.Projects](https://github.com/PlutoKeating/Project.Projects) 子模块。跨项目通用准则先读 `.agents/AGENTS.md`；本文件约束 UltraCode 这个仓库自己的工作。
+# AGENTS.md — UltraCode
+
+## 这个仓库是什么
+
+UltraCode 是建立在官方 OpenCode V2 之上的目标工程层，为 macOS、Linux、Windows 的终端、桌面、Web 与移动端提供一致的长程协作体验。
+
+## 命令
+
+- 安装：根目录 `bun install`；各模块依赖按 `README.md` 的 Local Verification 安装。
+- 验证：`bun run check`、`bun test`。
+- 本地运行：`bun run --cwd website dev`；CLI 开发入口见 `packages/installer/src/bin.ts`。
+
+## 目录
+
+| 目录 | 装什么 | 生命周期 |
+|---|---|---|
+| `.agents/` | 全局协作规范与 playbooks | 长期 |
+| `.github/` | CI、Release 与仓库自动化 | 长期 |
+| `.impeccable/` | 本地界面设计参照 | 本地、可重建 |
+| `.opencode/` | 本地 Agent 配置与技能 | 本地、可重建 |
+| `.ralph/` | 长任务进度与交接 | 本地、可重建 |
+| `.superpowers/` | 本地技能缓存 | 本地、可重建 |
+| `docs/` | 架构、API、指南与静态资产 | 长期 |
+| `node_modules/` | 根目录依赖 | 本地、可重建 |
+| `packages/` | CLI、GUI 插件与内嵌配置 | 长期 |
+| `scripts/` | 安装、发布与资产生成脚本 | 长期 |
+| `website/` | 多语言官网与文档站点 | 长期 |
+
+## 界面参照
+
+- 参照产品：OpenCode Desktop、TUI 与 Web。
+- 参照理由：保持官方 OpenCode 交互语言与多端一致性。
+
+## 最小验证
+
+- 改文档：通读修改文件，检查路径与链接，运行 `git diff --check`。
+- 改代码：运行受影响模块的 `check` 与相关测试。
+- 合并前全量：`bun run check`、`bun test`、`bun run build`。
+
+## 长任务状态
+
+- 进度与交接：`.ralph/ralph-tasks.md`。
+- 功能证据：`.opencode/ultracode/FEATURE_LIST.json` 与 `QA_REPORT.md`。
+- 当前仓库忽略上述运行状态目录；需要共享的证据按任务明确提交。
+
+## 本地硬约束
+
+- Provider/Model 中立，不读取或传输用户凭据。
+- 不修改官方 OpenCode CLI 或 Desktop 二进制。
+- 不做真实模型调用或真实安装测试。
+- 其余开发、文档与提交要求见本文件第 1–5 节。
+
+## 谁能授权
+
+- 生产发布、`main` 推送与破坏性 Git 操作由仓库维护者明确授权。
+
+## 分支与评审
+
+- 默认分支：`main`。
+- 分支流：个人特性分支 → `staging` → `production`。
+- Agent 不自行合并到 `staging` 或 `production`。
+- 跨模块、鉴权、数据、对外接口或迁移变更需要独立 review。
+
+---
 
 给专业 Agent 的开发规范。本文件约束所有由 AI Agent 执行的项目开发、整理、修复、文档和交付工作。
 

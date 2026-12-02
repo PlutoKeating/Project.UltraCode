@@ -91,6 +91,7 @@ ultracode pair      # Generate a pairing link & QR code for browser or mobile ac
 
 ```text
 Project.UltraCode/
+├── .agents/            # Shared collaboration rules and playbooks (vendored, not a submodule)
 ├── packages/
 │   ├── installer/      # Unified ultracode CLI, JSONC union merger & 6-target standalone builder
 │   ├── plugin-gui/     # OpenCode Desktop GUI plugin (ComposerPill & SettingsPage)
