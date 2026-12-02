@@ -5,7 +5,7 @@ description: 把项目接入统一的 AGENTS.md 规范：已有项目体检并�
 
 # 项目规范接入
 
-与全局规范冲突时，以全局规范为准（见 `.agents/AGENTS.md` §4–§5）。
+与全局规范冲突时，以全局规范为准（见当前项目或 OpenCode 全局配置目录的 `.agents/AGENTS.md` §4–§5）。UltraCode 已内置本技能；用户要求接入或升级具体项目时，优先复制当前 OpenCode 全局配置目录中的 `.agents/AGENTS.md`、`.agents/SKILL.md` 与 `.agents/playbooks/`，仅在明确要求升级到 Project.Projects 最新版时才重新克隆。
 
 ## 先判断模式
 
@@ -27,14 +27,21 @@ ls AGENTS.md 2>/dev/null
 
 ## 安装规范
 
-A、C、D 共用。升级时先删除旧 `.agents/`，再执行：
+A、C 默认复制 UltraCode 已安装的全局副本，不访问网络、不重新 clone。先定位 OpenCode 配置目录：
 
 ```bash
-git clone https://github.com/PlutoKeating/Project.Projects.git .agents
-rm -rf .agents/.git
-find .agents -mindepth 1 -maxdepth 1 \
-  ! -name AGENTS.md ! -name SKILL.md ! -name playbooks \
-  -exec rm -rf -- {} +
+rules_root="${OPENCODE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode}/.agents"
+test -f "$rules_root/AGENTS.md"
+test -f "$rules_root/SKILL.md"
+test -d "$rules_root/playbooks"
+```
+
+目标项目没有 `.agents/` 时执行：
+
+```bash
+mkdir -p .agents/playbooks
+cp "$rules_root/AGENTS.md" "$rules_root/SKILL.md" .agents/
+cp "$rules_root"/playbooks/*.md .agents/playbooks/
 ```
 
 接入后 `.agents/` 只保留：
@@ -45,7 +52,7 @@ SKILL.md
 playbooks/
 ```
 
-`.git` 必须删除，否则上层仓库会把它记录成 gitlink。其余文件只在刚克隆的 `.agents/` 内删除，不动项目的其他文件。
+如果全局副本缺失，停下并说明原因；只有用户明确要求升级到 Project.Projects 上游最新版时，才按「从上游升级」获取新副本。普通接入或刷新不得用本地缓存冒充上游最新版。
 
 ## 项目卡
 
@@ -155,9 +162,29 @@ ln -s AGENTS.md GEMINI.md
    git commit -m "初始化项目骨架并接入规范"
    ```
 
-## D. 升级规范
+## D. 刷新或升级规范
 
-用户明确要求升级时，重新执行「安装规范」。保留根目录项目卡的用户内容，并按「项目卡」确保第一行包含 `.agents/AGENTS.md` 指针；再按「根目录软链」补齐缺失软链，正确软链跳过，冲突文件按保护规则处理。
+用户明确要求刷新具体项目的规范时，先检查并保留 `.agents/` 中的本地修改，再用「安装规范」覆盖同名受管文件；保留根目录项目卡的用户内容，并按「项目卡」确保第一行包含 `.agents/AGENTS.md` 指针。再按「根目录软链」补齐缺失软链，正确软链跳过，冲突文件按保护规则处理。
+
+### 从上游升级
+
+只有用户明确要求升级到 Project.Projects 上游最新版时执行。先记录当前分支与工作区状态；克隆到临时目录，核对源文件后再替换项目受管副本：
+
+```bash
+git branch --show-current
+git status --short
+latest="$(mktemp -d)"
+git clone --depth 1 https://github.com/PlutoKeating/Project.Projects.git "$latest/.agents"
+test -f "$latest/.agents/AGENTS.md"
+test -f "$latest/.agents/SKILL.md"
+test -d "$latest/.agents/playbooks"
+mkdir -p .agents/playbooks
+cp "$latest/.agents/AGENTS.md" "$latest/.agents/SKILL.md" .agents/
+cp "$latest/.agents"/playbooks/*.md .agents/playbooks/
+rm -rf "$latest"
+```
+
+不把上游 `.git` 或其他文件复制进项目；目标 `.agents/` 中不属于上述受管路径的内容先列出并询问用户，不直接删除。
 
 旧版如果把 `.agents` 错记成 gitlink，先清掉这条索引记录，再提交升级：
 
@@ -192,9 +219,10 @@ git status --short
 
 - 用文件读写和命令完成，不另写脚本。
 - 不覆盖已有的 `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`。
-- A/C 只裁剪刚克隆的 `.agents/`；D 仅在用户明确要求升级时允许替换旧 `.agents/`。其他项目文件不得删除。
+- A/C 默认复制 OpenCode 全局配置目录中的内置副本；全局副本缺失就停下说明原因。
+- D 仅在用户明确要求刷新或升级时允许替换同名受管文件；其他项目文件和 `.agents/` 中的非受管内容不得删除。
 - 目录名只用 `.agents/`。
-- clone 失败就停下说明原因，不用本地缓存冒充最新版本。
+- 只有显式请求上游最新版时才 clone；clone 失败就停下说明原因，不用本地缓存冒充最新版本。
 
 ## 交付
 

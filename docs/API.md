@@ -24,6 +24,7 @@
 
 - **主角色**（安装在 `agents/`，`Shift+Tab` 切换）：`UltraBuild`（默认总协调与执行）、`UltraPlan`（只读规划）。
 - **后台子代理**（安装在 `agents/ultracode/`）：`architect`、`implementer`、`librarian`、`reviewer`、`visual-evaluator`。
+- **默认规范与技能**：Project.Projects 的 `.agents/AGENTS.md` 安装为全局指令；`.agents/SKILL.md` 复制为 `skills/project-constitution/SKILL.md`；4 个 playbooks 安装在 `<config>/.agents/playbooks/`。仅在建、体检或升级具体项目规范时使用。
 - 所有角色均不含 `model` 字段，默认继承当前 OpenCode 会话模型。
 
 `ultracode-conversation` 插件包提供以下工具、RPC 与多端 UI 控制项：
@@ -83,4 +84,4 @@ bun run scripts/check-upstreams.ts [--json | --markdown] [--fail-on-outdated] [-
 
 ## 版本基线
 
-UltraCode `v1.2.0`、OpenCode `v2.3.2+`（已验证基线 `v2.4.1`，`@opencode/plugin@2.4.1`）、Superpowers `v7.0.2`、Ralph `v1.3.1` 固定 commit、Playwright MCP `0.0.86`（统一维护于 `packages/config/upstream-baseline.json`）。
+UltraCode `v1.3.0`、OpenCode `v2.3.2+`（已验证基线 `v2.4.3`，`@opencode/plugin@2.4.3`）、Superpowers `v7.0.2`、Ralph `v1.3.1` 固定 commit、Playwright MCP `0.0.86`（统一维护于 `packages/config/upstream-baseline.json`）。

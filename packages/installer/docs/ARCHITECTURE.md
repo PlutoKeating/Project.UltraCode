@@ -16,6 +16,6 @@
 - `runtime.ts`：读取 `packages/config/upstream-baseline.json` 中的固定归档 URL、SHA-256 与 Playwright MCP 版本，使用 Bun 原生 `fetch()` 下载 Superpowers / Ralph 归档，并通过内嵌 Bun 子进程管理 Playwright 与无头浏览器。
 - `release.ts`：6 平台资产解析、Bun `fetch()` 下载、SHA-256 校验与 Windows 无锁二进制自更新。
 - `opencode.ts`：跨平台查找官方 `opencode`、零前置自动安装/静默升级回退、基于 `upstream-baseline.json` 的 V2 契约底线校验（`>= 2.3.2` 且 `< 3.0.0`，对 `v2.4+` 零误报警告）与 CLI 透传。
-- `assets.ts`：将主/子角色、多触点对话插件（`package.json`、`rpc.js`、`goal-gate.js`、`onboarding.js`、`server.js`、`settings.js`、`tui.tsx`、`gui-experimental.cjs`）及 Ralph 模板内嵌进单一二进制。
+- `assets.ts`：将主/子角色、多触点对话插件（`package.json`、`rpc.js`、`goal-gate.js`、`onboarding.js`、`server.js`、`settings.js`、`tui.tsx`、`gui-experimental.cjs`）、Ralph 模板及 Project.Projects 规范/playbooks 内嵌进单一二进制。
 - `paths.ts`：解析 Linux/macOS XDG 与 Windows `LOCALAPPDATA` 原生路径。
 - `fs.ts`：跨平台原子写入、SHA-256、安全文件名备份与 Windows `.old` 重命名替换原语。

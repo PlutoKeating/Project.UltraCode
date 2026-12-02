@@ -52,11 +52,16 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
+function requestPath(req: IncomingMessage): string {
+  const parsed = new URL(req.url || "/", "http://localhost");
+  return decodeURIComponent(`${parsed.pathname}${parsed.search}`);
+}
+
 describe("upstream probe & canary (scripts/check-upstreams.ts)", () => {
   test("probeUpstreams reports up-to-date when all 4 upstreams match upstream-baseline.json", async () => {
     const baseline = JSON.parse(await readFile(baselinePath, "utf8")) as UpstreamBaseline;
     const baseUrl = await startMockServer((req, res) => {
-      const url = decodeURIComponent(req.url || "/");
+      const url = requestPath(req);
       if (url.startsWith("/gh/repos/anomalyco/opencode/releases")) {
         return sendJson(res, 200, [
           {
@@ -131,7 +136,7 @@ describe("upstream probe & canary (scripts/check-upstreams.ts)", () => {
     const expectedSuperpowersSha = createHash("sha256").update(mockTarball).digest("hex");
 
     const baseUrl = await startMockServer((req, res) => {
-      const url = decodeURIComponent(req.url || "/");
+      const url = requestPath(req);
       if (url.startsWith("/gh/repos/anomalyco/opencode/releases")) {
         return sendJson(res, 200, [
           {
@@ -211,7 +216,7 @@ describe("upstream probe & canary (scripts/check-upstreams.ts)", () => {
     });
 
     expect(report.hasUpdates).toBe(true);
-    expect(report.hasErrors).toBe(false);
+    expect(report.hasErrors, JSON.stringify(report.items, null, 2)).toBe(false);
 
     const oc = report.items.find((i) => i.id === "opencode");
     expect(oc?.status).toBe("update-available");
@@ -248,7 +253,7 @@ describe("upstream probe & canary (scripts/check-upstreams.ts)", () => {
     const authHeaders: string[] = [];
 
     const baseUrl = await startMockServer((req, res) => {
-      const url = decodeURIComponent(req.url || "/");
+      const url = requestPath(req);
       if (url.startsWith("/gh/")) {
         authHeaders.push(String(req.headers.authorization || ""));
         return sendJson(res, 403, { message: "API rate limit exceeded" });
@@ -292,7 +297,7 @@ describe("upstream probe & canary (scripts/check-upstreams.ts)", () => {
   test("probeUpstreams reports status: error when opencode releases list contains only V1 tags", async () => {
     const baseline = JSON.parse(await readFile(baselinePath, "utf8")) as UpstreamBaseline;
     const baseUrl = await startMockServer((req, res) => {
-      const url = decodeURIComponent(req.url || "/");
+      const url = requestPath(req);
       if (url.startsWith("/gh/repos/anomalyco/opencode/releases")) {
         return sendJson(res, 200, [
           {

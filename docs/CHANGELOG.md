@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.3.0 - 2026-12-02
+
+默认工作流规范化与 OpenCode 上游对齐版本（Verified on OpenCode v2.4.3）：
+
+- **Project.Projects 默认内置接入**：将 `.agents/AGENTS.md`、`SKILL.md` 与 4 个 playbooks 内嵌至独立二进制，安装为 OpenCode 全局指令及 `project-constitution` skill；`UltraBuild` 默认遵循项目规则，并仅在用户要求时接入、体检或升级具体项目规范。
+- **OpenCode `v2.4.3` 对齐**：更新运行时验证基线、`@opencode/plugin@2.4.3`、GUI 构建与上游探针；SDK 导出面无破坏性变化。
+- **安装与卸载闭环**：新增规范文件和全局指令的清单管理、本地修改保护、幂等同步与精确卸载测试。
+- **网站同步稳定性**：内容与安装脚本同步改用直接读写，避免部分文件系统环境下 `copyFile` 的覆盖权限错误。
+
 ## v1.2.0 - 2026-11-24
 
 统一 Goal Engine 2.0、原生重叠特性可逆接管与多档模型偏好引导版本（Built with UltraCode / Verified on OpenCode v2.4.1）：

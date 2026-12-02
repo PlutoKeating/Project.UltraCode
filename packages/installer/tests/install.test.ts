@@ -102,6 +102,63 @@ describe("isolated apply", () => {
   });
 });
 
+test("installs Project.Projects rules as global instructions and a built-in constitution skill", async () => {
+  await apply(paths, { runtime: false });
+  const rules = join(paths.config, ".agents", "AGENTS.md");
+  const skill = join(paths.config, "skills", "project-constitution", "SKILL.md");
+  const rulesContent = await readFile(rules, "utf8");
+  const skillContent = await readFile(skill, "utf8");
+  expect(rulesContent).toContain("项目卡");
+  expect(rulesContent).toContain("安装器不创建 `~/.agents/` 软链");
+  expect(skillContent).toContain("name: project-constitution");
+  expect(skillContent).toContain("不访问网络、不重新 clone");
+  expect(skillContent).toContain('rules_root="${OPENCODE_CONFIG_DIR');
+  expect(await readFile(join(paths.config, ".agents", "playbooks", "design-research.md"), "utf8")).toContain("充分发散");
+  const config = JSON.parse(await readFile(paths.opencodeConfigFile, "utf8"));
+  expect(config.instructions).toContain(rules);
+  await uninstall(paths);
+  await expect(readFile(rules)).rejects.toThrow();
+  await expect(readFile(skill)).rejects.toThrow();
+  expect(JSON.parse(await readFile(paths.opencodeConfigFile, "utf8")).instructions).toBeUndefined();
+});
+
+test("appends global instructions without duplicating them and retires only the owned entry", async () => {
+  const initial = { instructions: ["./PROJECT_RULES.md"] };
+  await mkdir(paths.config, { recursive: true });
+  await writeFile(paths.opencodeConfigFile, JSON.stringify(initial, null, 2));
+  const rules = join(paths.config, ".agents", "AGENTS.md");
+
+  await apply(paths, { runtime: false });
+  const afterApply = JSON.parse(await readFile(paths.opencodeConfigFile, "utf8"));
+  expect(afterApply.instructions).toEqual(["./PROJECT_RULES.md", rules]);
+  await apply(paths, { runtime: false });
+  expect(JSON.parse(await readFile(paths.opencodeConfigFile, "utf8")).instructions).toEqual(afterApply.instructions);
+
+  await uninstall(paths);
+  expect(JSON.parse(await readFile(paths.opencodeConfigFile, "utf8"))).toEqual(initial);
+});
+
+test("preserves pre-existing byte-identical Project.Projects assets across repeated sync and uninstall", async () => {
+  const { assets } = await import("../src/assets");
+  const projectAssets = assets.filter((asset) =>
+    asset.target.startsWith(".agents/") || asset.target === "skills/project-constitution/SKILL.md",
+  );
+  expect(projectAssets).toHaveLength(7);
+  for (const asset of projectAssets) {
+    const target = join(paths.config, asset.target);
+    await mkdir(join(target, ".."), { recursive: true });
+    await writeFile(target, asset.content);
+  }
+
+  await apply(paths, { runtime: false });
+  await apply(paths, { runtime: false });
+  const preserved = await uninstall(paths);
+  expect(preserved.sort()).toEqual(projectAssets.map((asset) => asset.target).sort());
+  for (const asset of projectAssets) {
+    expect(await readFile(join(paths.config, asset.target), "utf8")).toBe(asset.content);
+  }
+});
+
 test("installs conversation package, rpc, settings, server, and tui entry points", async () => {
   await apply(paths, { runtime: false });
   const plugin = join(paths.config, "ultracode/conversation");

@@ -22,6 +22,12 @@ import qaGitignore from "../../config/opencode/ralph/templates/qa.gitignore" wit
 import sprintContract from "../../config/opencode/ralph/templates/SPRINT_CONTRACT.md" with { type: "text" };
 import ralphGitignore from "../../config/opencode/ralph/templates/gitignore" with { type: "text" };
 import uiRubric from "../../config/opencode/ralph/templates/UI_RUBRIC.md" with { type: "text" };
+import projectAgents from "../../../.agents/AGENTS.md" with { type: "text" };
+import projectConstitution from "../../../.agents/SKILL.md" with { type: "text" };
+import projectDesignResearch from "../../../.agents/playbooks/design-research.md" with { type: "text" };
+import projectOffice from "../../../.agents/playbooks/office.md" with { type: "text" };
+import projectSoloVsTeam from "../../../.agents/playbooks/solo-vs-team.md" with { type: "text" };
+import projectUiReview from "../../../.agents/playbooks/ui-review.md" with { type: "text" };
 
 export interface Asset {
   target: string;
@@ -54,4 +60,11 @@ export const assets: Asset[] = [
   { target: "ultracode/templates/UI_RUBRIC.md", content: uiRubric },
   { target: "ultracode/templates/gitignore", content: ralphGitignore },
   { target: "ultracode/templates/qa.gitignore", content: qaGitignore },
+  { target: ".agents/AGENTS.md", content: projectAgents },
+  { target: ".agents/SKILL.md", content: projectConstitution },
+  { target: ".agents/playbooks/design-research.md", content: projectDesignResearch },
+  { target: ".agents/playbooks/office.md", content: projectOffice },
+  { target: ".agents/playbooks/solo-vs-team.md", content: projectSoloVsTeam },
+  { target: ".agents/playbooks/ui-review.md", content: projectUiReview },
+  { target: "skills/project-constitution/SKILL.md", content: projectConstitution },
 ];

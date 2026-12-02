@@ -1,8 +1,8 @@
 # AGENTS.md — 全局协作规范
 
-本文件是规范正本。项目里它位于 `.agents/AGENTS.md`，项目根 `AGENTS.md` 是项目卡，第一行指向这里。接入与升级见同目录的 `SKILL.md`。本仓库例外：根目录的 `AGENTS.md` 就是规范正文，不是项目卡。
+本文件是规范正本。项目里它位于 `.agents/AGENTS.md`，项目根 `AGENTS.md` 是项目卡，第一行指向这里。接入与升级见同目录的 `SKILL.md`。UltraCode 默认将本文件安装为 OpenCode 全局指令，并在用户明确要求时把规范接入具体项目。
 
-**路径基准**：本文件里的 `playbooks/` 相对于规范根目录。项目里规范根是 `.agents/`，家目录里是 `~/.agents/`（软链到同一份）。从其他目录读取时，先补上规范根前缀。
+**路径基准**：本文件里的 `playbooks/` 相对于规范根目录。项目里规范根是 `.agents/`。UltraCode 安装后，全局规范根是 OpenCode 配置目录下的 `.agents/`：优先使用 `OPENCODE_CONFIG_DIR`，否则是 `$XDG_CONFIG_HOME/opencode/`，默认 `~/.config/opencode/`；安装器不创建 `~/.agents/` 软链。技能副本位于同一配置目录的 `skills/project-constitution/SKILL.md`，它引用的 playbooks 位于该配置目录的 `.agents/playbooks/`。从其他目录读取时，先补上规范根前缀。
 
 **优先级**：对话中用户的明确指令 > 仓库内的 `AGENTS.md`（项目卡） > 本文件 > skill 的默认流程 > 模型默认习惯。
 **分工**：本文件只写跨项目不变量；仓库事实（命令、部署、谁能授权）写进仓库的 `AGENTS.md`；个人偏好由用户的记忆通道承载。

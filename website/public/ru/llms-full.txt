@@ -1,4 +1,4 @@
-# UltraCode v1.2.0 — Полный справочник документации
+# UltraCode v1.3.0 — Полный справочник документации
 
 > Источник: https://ultracode.plutokeating.beer/ru/
 > Репозиторий: https://github.com/PlutoKeating/Project.UltraCode
