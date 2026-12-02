@@ -1,5 +1,7 @@
 # AGENTS.md
 
+> 官方系统 AGENTS.md 集合在 `.agents/`，来自 [Project.Projects](https://github.com/PlutoKeating/Project.Projects) 子模块。跨项目通用准则先读 `.agents/AGENTS.md`；本文件约束 UltraCode 这个仓库自己的工作。
+
 给专业 Agent 的开发规范。本文件约束所有由 AI Agent 执行的项目开发、整理、修复、文档和交付工作。
 
 ---
