@@ -10,6 +10,7 @@ import { resolvePaths, type Paths } from "../src/paths";
 let root = "";
 let paths: Paths;
 let previousSkip: string | undefined;
+let previousSkipPrompts: string | undefined;
 
 async function writeFakeOpenCode(binDir: string, mode: "version" | "duplicate-doctor" = "version"): Promise<string> {
   await mkdir(binDir, { recursive: true });
@@ -57,11 +58,15 @@ beforeEach(async () => {
   });
   previousSkip = process.env.ULTRACODE_SKIP_RUNTIME;
   process.env.ULTRACODE_SKIP_RUNTIME = "1";
+  previousSkipPrompts = process.env.ULTRACODE_SKIP_PROMPTS;
+  process.env.ULTRACODE_SKIP_PROMPTS = "1";
 });
 
 afterEach(async () => {
   if (previousSkip === undefined) delete process.env.ULTRACODE_SKIP_RUNTIME;
   else process.env.ULTRACODE_SKIP_RUNTIME = previousSkip;
+  if (previousSkipPrompts === undefined) delete process.env.ULTRACODE_SKIP_PROMPTS;
+  else process.env.ULTRACODE_SKIP_PROMPTS = previousSkipPrompts;
   await rm(root, { recursive: true, force: true });
 });
 
@@ -102,18 +107,18 @@ describe("isolated apply", () => {
   });
 });
 
-test("installs Project.Projects rules as global instructions and a built-in constitution skill", async () => {
+test("installs the prompt pack kernel as global instructions and ships its skills", async () => {
   await apply(paths, { runtime: false });
-  const rules = join(paths.config, ".agents", "AGENTS.md");
+  const rules = join(paths.config, "ultracode", "kernel", "AGENTS.md");
   const skill = join(paths.config, "skills", "project-constitution", "SKILL.md");
   const rulesContent = await readFile(rules, "utf8");
   const skillContent = await readFile(skill, "utf8");
-  expect(rulesContent).toContain("项目卡");
-  expect(rulesContent).toContain("安装器不创建 `~/.agents/` 软链");
+  expect(rulesContent).toContain("开工三问");
+  expect(rulesContent).toContain("第一性原理");
   expect(skillContent).toContain("name: project-constitution");
-  expect(skillContent).toContain("不访问网络、不重新 clone");
-  expect(skillContent).toContain('rules_root="${OPENCODE_CONFIG_DIR');
-  expect(await readFile(join(paths.config, ".agents", "playbooks", "design-research.md"), "utf8")).toContain("充分发散");
+  expect(skillContent).toContain("prompts-src/prompts");
+  expect(await readFile(join(paths.config, "skills", "design-research", "SKILL.md"), "utf8")).toContain("充分发散");
+  expect(await readFile(join(paths.config, "skills", "retrospective", "SKILL.md"), "utf8")).toContain("共同根因");
   const config = JSON.parse(await readFile(paths.opencodeConfigFile, "utf8"));
   expect(config.instructions).toContain(rules);
   await uninstall(paths);
@@ -126,7 +131,7 @@ test("appends global instructions without duplicating them and retires only the 
   const initial = { instructions: ["./PROJECT_RULES.md"] };
   await mkdir(paths.config, { recursive: true });
   await writeFile(paths.opencodeConfigFile, JSON.stringify(initial, null, 2));
-  const rules = join(paths.config, ".agents", "AGENTS.md");
+  const rules = join(paths.config, "ultracode", "kernel", "AGENTS.md");
 
   await apply(paths, { runtime: false });
   const afterApply = JSON.parse(await readFile(paths.opencodeConfigFile, "utf8"));
@@ -138,13 +143,13 @@ test("appends global instructions without duplicating them and retires only the 
   expect(JSON.parse(await readFile(paths.opencodeConfigFile, "utf8"))).toEqual(initial);
 });
 
-test("preserves pre-existing byte-identical Project.Projects assets across repeated sync and uninstall", async () => {
-  const { assets } = await import("../src/assets");
-  const projectAssets = assets.filter((asset) =>
-    asset.target.startsWith(".agents/") || asset.target === "skills/project-constitution/SKILL.md",
+test("preserves pre-existing byte-identical pack assets across repeated sync and uninstall", async () => {
+  const { assetsFor } = await import("../src/assets");
+  const packAssets = (await assetsFor(paths)).filter(
+    (asset) => asset.target.startsWith("agents/") || asset.target.startsWith("skills/"),
   );
-  expect(projectAssets).toHaveLength(7);
-  for (const asset of projectAssets) {
+  expect(packAssets.length).toBeGreaterThan(10);
+  for (const asset of packAssets) {
     const target = join(paths.config, asset.target);
     await mkdir(join(target, ".."), { recursive: true });
     await writeFile(target, asset.content);
@@ -153,8 +158,8 @@ test("preserves pre-existing byte-identical Project.Projects assets across repea
   await apply(paths, { runtime: false });
   await apply(paths, { runtime: false });
   const preserved = await uninstall(paths);
-  expect(preserved.sort()).toEqual(projectAssets.map((asset) => asset.target).sort());
-  for (const asset of projectAssets) {
+  expect(preserved.sort()).toEqual(packAssets.map((asset) => asset.target).sort());
+  for (const asset of packAssets) {
     expect(await readFile(join(paths.config, asset.target), "utf8")).toBe(asset.content);
   }
 });
@@ -282,14 +287,14 @@ test("reuses matching browser launch settings and adapts the evaluator permissio
   expect(await readFile(join(paths.config, "agents/ultracode/visual-evaluator.md"), "utf8")).toContain("action: browser_*");
 });
 
-test("preserves pre-existing byte-identical assets across repeated sync and uninstall", async () => {
-  const { assets } = await import("../src/assets");
-  const agent = assets.find((asset) => asset.target.endsWith("/reviewer.md"))!;
+test("preserves a byte-identical pack asset across repeated sync and uninstall", async () => {
+  const { assetsFor } = await import("../src/assets");
+  const agent = (await assetsFor(paths)).find((asset) => asset.target.endsWith("/reviewer.md"))!;
   await mkdir(join(paths.config, "agents/ultracode"), { recursive: true });
   const path = join(paths.config, agent.target);
   await writeFile(path, agent.content);
-  await apply(paths);
-  await apply(paths);
+  await apply(paths, { runtime: false });
+  await apply(paths, { runtime: false });
   await uninstall(paths);
   expect(await readFile(path, "utf8")).toBe(agent.content);
 });
@@ -341,6 +346,8 @@ test("doctor falls back to --standalone when managed service port is already in 
   const agentList = JSON.stringify([
     { id: "UltraBuild" },
     { id: "UltraPlan" },
+    { id: "explore" },
+    { id: "general" },
     { id: "ultracode/architect" },
     { id: "ultracode/implementer" },
     { id: "ultracode/librarian" },
@@ -402,6 +409,8 @@ test("doctor flags unexpectedly active built-in opencode.goal plugin", async () 
   const agentList = JSON.stringify([
     { id: "UltraBuild" },
     { id: "UltraPlan" },
+    { id: "explore" },
+    { id: "general" },
     { id: "ultracode/architect" },
     { id: "ultracode/implementer" },
     { id: "ultracode/librarian" },
@@ -455,11 +464,8 @@ test("planner.md allows writing .opencode/plans/**, .opencode/ultracode/**, and 
   expect(plannerContent).toContain('resource: ".ralph/**"\n    effect: allow');
 
   const orchestratorContent = await readFile(join(paths.config, "agents/UltraBuild.md"), "utf8");
-  expect(orchestratorContent).toContain(
-    "请根据这个具体的场景需求，需要充分进行联网搜索，搜索范围包括但不限于github开源社区/其他开源社区/开发者个人博客/论坛/讨论帖/各种开发者tutorial或instructions文章等，充分调研与参考现有的社区最佳实践或方案，搜索最佳的方案/框架/实现思路或方法论，尽可能避免重复造轮子，在充分理解我们项目的立意和需求场景或典型用例的精神定义的前提下，充分脑暴，思考最佳的实践方案和架构设计",
-  );
-  expect(orchestratorContent).toContain(
-    "需要在开工前最终一定要做的是，需要充分脑暴，对于接下来的工作方向和实际实现过程中，所有不确定/不明确/模糊/需要进一步讨论/有疑问/有更好建议等的所有问题，一次性全部问出来，可以考虑使用当前agent harness自带的多道选择题提问卡工具来全部问出所有问题，供用户逐个问题单选或多选回答。也推荐在题目表述中给出建议",
-  );
+  expect(orchestratorContent).toContain("## Reasoning posture");
+  expect(orchestratorContent).toContain("first principles");
+  expect(orchestratorContent).toContain("Batch every consequential question into one choice card");
   expect(orchestratorContent).toContain("ultracode_task_graph");
 });

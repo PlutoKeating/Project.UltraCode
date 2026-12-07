@@ -886,6 +886,10 @@ describe("ultracode-conversation durable checkpoints, circuit breaker, and /goal
         getState: async () => currentServerState,
         setMode: async () => currentServerState,
         toggleMode: async () => currentServerState,
+        promptsStatus: async () => ({ ok: true, output: "Pack version: 1.0.0" }),
+        promptsUpdate: async () => ({ ok: true, output: "Already up to date." }),
+        promptsRollback: async () => ({ ok: true, output: "Rolled back." }),
+        promptsDiff: async () => ({ ok: true, output: "No prompt overrides." }),
         clearCheckpoint: async ({ sessionID }: { sessionID: string }, options?: unknown) => {
           clearedCalls.push({ sessionID, options });
           const nextCheckpoints = { ...currentServerState.checkpoints };

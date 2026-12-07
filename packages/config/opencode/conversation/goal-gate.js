@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { renderPrompt } from "./prompts.js";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
@@ -436,12 +437,5 @@ export async function mutateTaskGraph(directory, input) {
 export function buildGoalAnchor(goal) {
   const objective = String(goal?.objective ?? "").trim();
   if (!objective) return "";
-  return [
-    "<ultracode_goal_anchor>",
-    "<objective>",
-    objective,
-    "</objective>",
-    "Keep all work aligned with this authorized objective. Verify every requirement with real command or browser evidence before declaring completion.",
-    "</ultracode_goal_anchor>",
-  ].join("\n");
+  return renderPrompt("system/goal-anchor.md", { OBJECTIVE: objective });
 }

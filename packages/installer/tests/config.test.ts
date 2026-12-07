@@ -58,7 +58,7 @@ describe("maximum-union JSONC merge", () => {
         ULTRACODE_BIN_DIR: join(root, "bin"),
       });
       const baseline = managedConfig(paths);
-      expect(baseline.instructions).toEqual([join(paths.config, ".agents", "AGENTS.md")]);
+      expect(baseline.instructions).toEqual([join(paths.config, "ultracode", "kernel", "AGENTS.md")]);
       expect(baseline.plugins).toEqual([
         "-opencode.goal",
         "-opencode.plan",

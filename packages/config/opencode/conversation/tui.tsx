@@ -100,6 +100,36 @@ export default Plugin.define({
           },
         },
         {
+          id: "ultracode.prompts-update",
+          title: "UltraCode · Update prompts",
+          group: "UltraCode",
+          palette: true,
+          run: async () => {
+            const result = await rpc.promptsUpdate({})
+            ctx.ui.toast.show({ message: (result.output || "Done").split("\n")[0] })
+          },
+        },
+        {
+          id: "ultracode.prompts-status",
+          title: "UltraCode · Prompt status",
+          group: "UltraCode",
+          palette: true,
+          run: async () => {
+            const result = await rpc.promptsStatus({})
+            ctx.ui.toast.show({ message: (result.output || "No status").split("\n").slice(0, 2).join(" · ") })
+          },
+        },
+        {
+          id: "ultracode.prompts-rollback",
+          title: "UltraCode · Roll back prompts",
+          group: "UltraCode",
+          palette: true,
+          run: async () => {
+            const result = await rpc.promptsRollback({})
+            ctx.ui.toast.show({ message: (result.output || "Done").split("\n")[0] })
+          },
+        },
+        {
           id: "ultracode.goal-clear",
           title: "UltraCode · Clear Goal",
           group: "UltraCode",

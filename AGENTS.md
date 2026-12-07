@@ -1,4 +1,4 @@
-> 全局规范见 `.agents/AGENTS.md`。开工前先读它，再读本文件。
+> 全局规范是 `prompts/kernel/AGENTS.md`，由 UltraCode 发布。开工前先读它，再读本文件。
 
 # AGENTS.md — UltraCode
 
@@ -16,7 +16,7 @@ UltraCode 是建立在官方 OpenCode V2 之上的目标工程层，为 macOS、
 
 | 目录 | 装什么 | 生命周期 |
 |---|---|---|
-| `.agents/` | 全局协作规范与 playbooks | 长期 |
+| `prompts/` | UltraCode 提示词包（git subtree，来自 Project.Projects） | 长期 |
 | `.github/` | CI、Release 与仓库自动化 | 长期 |
 | `.impeccable/` | 本地界面设计参照 | 本地、可重建 |
 | `.opencode/` | 本地 Agent 配置与技能 | 本地、可重建 |

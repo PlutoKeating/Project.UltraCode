@@ -2,32 +2,15 @@ import pkg from "../../config/opencode/conversation/package.json" with { type: "
 import rpc from "../../config/opencode/conversation/rpc.js" with { type: "text" };
 import goalGate from "../../config/opencode/conversation/goal-gate.js" with { type: "text" };
 import onboarding from "../../config/opencode/conversation/onboarding.js" with { type: "text" };
+import prompts from "../../config/opencode/conversation/prompts.js" with { type: "text" };
+import promptsEmbedded from "../../config/opencode/conversation/prompts-embedded.js" with { type: "text" };
 import server from "../../config/opencode/conversation/server.js" with { type: "text" };
 import settings from "../../config/opencode/conversation/settings.js" with { type: "text" };
 import tui from "../../config/opencode/conversation/tui.tsx" with { type: "text" };
 import gui from "../../config/opencode/conversation/gui-experimental.cjs" with { type: "text" };
-import architect from "../../config/opencode/agents/architect.md" with { type: "text" };
-import implementer from "../../config/opencode/agents/implementer.md" with { type: "text" };
-import librarian from "../../config/opencode/agents/librarian.md" with { type: "text" };
-import orchestrator from "../../config/opencode/agents/orchestrator.md" with { type: "text" };
-import planner from "../../config/opencode/agents/planner.md" with { type: "text" };
-import reviewer from "../../config/opencode/agents/reviewer.md" with { type: "text" };
-import visualEvaluator from "../../config/opencode/agents/visual-evaluator.md" with { type: "text" };
-import ralphPrompt from "../../config/opencode/ralph/prompt.md" with { type: "text" };
-import featureList from "../../config/opencode/ralph/templates/FEATURE_LIST.json" with { type: "text" };
-import handoff from "../../config/opencode/ralph/templates/HANDOFF.md" with { type: "text" };
-import progress from "../../config/opencode/ralph/templates/PROGRESS.md" with { type: "text" };
-import qaReport from "../../config/opencode/ralph/templates/QA_REPORT.md" with { type: "text" };
-import qaGitignore from "../../config/opencode/ralph/templates/qa.gitignore" with { type: "text" };
-import sprintContract from "../../config/opencode/ralph/templates/SPRINT_CONTRACT.md" with { type: "text" };
-import ralphGitignore from "../../config/opencode/ralph/templates/gitignore" with { type: "text" };
-import uiRubric from "../../config/opencode/ralph/templates/UI_RUBRIC.md" with { type: "text" };
-import projectAgents from "../../../.agents/AGENTS.md" with { type: "text" };
-import projectConstitution from "../../../.agents/SKILL.md" with { type: "text" };
-import projectDesignResearch from "../../../.agents/playbooks/design-research.md" with { type: "text" };
-import projectOffice from "../../../.agents/playbooks/office.md" with { type: "text" };
-import projectSoloVsTeam from "../../../.agents/playbooks/solo-vs-team.md" with { type: "text" };
-import projectUiReview from "../../../.agents/playbooks/ui-review.md" with { type: "text" };
+import { promptAssets, packManifest } from "./prompt-assets.generated";
+import { packFile } from "./prompts";
+import type { Paths } from "./paths";
 
 export interface Asset {
   target: string;
@@ -35,36 +18,60 @@ export interface Asset {
   executable?: boolean;
 }
 
-export const assets: Asset[] = [
+const staticAssets: Asset[] = [
   { target: "ultracode/conversation/package.json", content: pkg as unknown as string },
   { target: "ultracode/conversation/rpc.js", content: rpc },
   { target: "ultracode/conversation/goal-gate.js", content: goalGate },
   { target: "ultracode/conversation/onboarding.js", content: onboarding },
+  { target: "ultracode/conversation/prompts.js", content: prompts },
+  { target: "ultracode/conversation/prompts-embedded.js", content: promptsEmbedded },
   { target: "ultracode/conversation/server.js", content: server },
   { target: "ultracode/conversation/settings.js", content: settings },
   { target: "ultracode/conversation/tui.tsx", content: tui },
   { target: "ultracode/conversation/gui-experimental.cjs", content: gui },
-  { target: "agents/ultracode/architect.md", content: architect },
-  { target: "agents/ultracode/implementer.md", content: implementer },
-  { target: "agents/ultracode/librarian.md", content: librarian },
-  { target: "agents/UltraBuild.md", content: orchestrator },
-  { target: "agents/UltraPlan.md", content: planner },
-  { target: "agents/ultracode/reviewer.md", content: reviewer },
-  { target: "agents/ultracode/visual-evaluator.md", content: visualEvaluator },
-  { target: "ultracode/prompt.md", content: ralphPrompt },
-  { target: "ultracode/templates/FEATURE_LIST.json", content: featureList as unknown as string },
-  { target: "ultracode/templates/HANDOFF.md", content: handoff },
-  { target: "ultracode/templates/PROGRESS.md", content: progress },
-  { target: "ultracode/templates/QA_REPORT.md", content: qaReport },
-  { target: "ultracode/templates/SPRINT_CONTRACT.md", content: sprintContract },
-  { target: "ultracode/templates/UI_RUBRIC.md", content: uiRubric },
-  { target: "ultracode/templates/gitignore", content: ralphGitignore },
-  { target: "ultracode/templates/qa.gitignore", content: qaGitignore },
-  { target: ".agents/AGENTS.md", content: projectAgents },
-  { target: ".agents/SKILL.md", content: projectConstitution },
-  { target: ".agents/playbooks/design-research.md", content: projectDesignResearch },
-  { target: ".agents/playbooks/office.md", content: projectOffice },
-  { target: ".agents/playbooks/solo-vs-team.md", content: projectSoloVsTeam },
-  { target: ".agents/playbooks/ui-review.md", content: projectUiReview },
-  { target: "skills/project-constitution/SKILL.md", content: projectConstitution },
 ];
+
+/** Pack-relative files that are materialized into the OpenCode config directory. */
+export function promptTarget(relative: string): string | null {
+  if (relative === "kernel/AGENTS.md") return "ultracode/kernel/AGENTS.md";
+  if (relative === "system/ralph-iteration.md") return "ultracode/prompt.md";
+  if (relative.startsWith("roles/")) return "agents/" + relative.slice("roles/".length);
+  if (relative.startsWith("skills/")) return relative;
+  if (relative.startsWith("templates/")) return "ultracode/templates/" + relative.slice("templates/".length);
+  return null;
+}
+
+export function applyPlaceholders(content: string, paths: Paths, browser = "ultracode_playwright"): string {
+  return content
+    .replaceAll("{{OPENCODE_CONFIG_DIR}}", paths.config)
+    .replaceAll("ultracode_playwright_*", browser + "_*");
+}
+
+export async function assetsFor(paths: Paths, browser = "ultracode_playwright"): Promise<Asset[]> {
+  const list = [...staticAssets];
+  list.push({
+    target: "ultracode/prompts-embedded.json",
+    content: `${JSON.stringify({ version: packManifest.version, files: promptAssets })}\n`,
+  });
+  for (const relative of Object.keys(promptAssets).sort()) {
+    const target = promptTarget(relative);
+    if (!target) continue;
+    const raw = await packFile(paths, relative);
+    if (raw === null) continue;
+    list.push({ target, content: applyPlaceholders(raw, paths, browser) });
+  }
+  return list;
+}
+
+/** Targets only, without reading pack content. Used for uninstall and doctor listing. */
+export function assetTargets(): string[] {
+  const targets = staticAssets.map((asset) => asset.target);
+  targets.push("ultracode/prompts-embedded.json");
+  for (const relative of Object.keys(promptAssets)) {
+    const target = promptTarget(relative);
+    if (target) targets.push(target);
+  }
+  return [...new Set(targets)].sort();
+}
+
+export const assets = staticAssets;
