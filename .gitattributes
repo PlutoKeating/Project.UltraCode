@@ -1,0 +1,3 @@
+# Prompt text is compared byte-for-byte across platforms and cloned with core.autocrlf=false.
+prompts/** text eol=lf
+docs/prompt-pack/texts/** text eol=lf

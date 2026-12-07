@@ -23,7 +23,9 @@ async function walk(relative: string, files: string[]): Promise<void> {
 const files: string[] = [];
 for (const dir of dirs) await walk(dir, files);
 const content: Record<string, string> = {};
-for (const file of files) content[file.replaceAll("\\", "/")] = await readFile(join(pack, file), "utf8");
+for (const file of files) {
+  content[file.replaceAll("\\", "/")] = (await readFile(join(pack, file), "utf8")).replace(/\r\n/g, "\n");
+}
 const manifest = JSON.parse(await readFile(join(pack, "PACK.json"), "utf8"));
 
 await writeFile(

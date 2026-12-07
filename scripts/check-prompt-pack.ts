@@ -24,7 +24,7 @@ async function walk(base: string, relative = "", files: string[] = []): Promise<
 }
 
 async function text(path: string): Promise<string> {
-  return readFile(path, "utf8");
+  return (await readFile(path, "utf8")).replace(/\r\n/g, "\n");
 }
 
 export async function checkPromptPack(): Promise<string[]> {
