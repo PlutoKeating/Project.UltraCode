@@ -53,7 +53,7 @@ function gitEnv(): NodeJS.ProcessEnv {
 
 async function git(args: string[], options: { cwd?: string } = {}) {
   try {
-    return await run("git", args, { cwd: options.cwd, env: gitEnv() });
+    return await run("git", ["-c", "core.autocrlf=false", ...args], { cwd: options.cwd, env: gitEnv() });
   } catch (error) {
     return { code: 127, stdout: "", stderr: (error as Error).message };
   }

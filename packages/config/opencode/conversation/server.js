@@ -15,7 +15,7 @@ import {
   writeConfigAtomically,
 } from "./onboarding.js"
 
-const VERSION = "1.4.0"
+const VERSION = "1.4.1"
 const BOOT_ID = (globalThis.__ultracodeBootID ??= randomUUID())
 const GOAL_PREFIX = "goal:"
 const LEGACY_CHECKPOINT_PREFIX = "checkpoint:"

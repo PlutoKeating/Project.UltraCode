@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.4.1 - 2026-12-08
+
+跨平台提示词字节稳定性补丁：
+
+- **Windows 提示词换行**：所有 `prompts` 相关 git 操作强制 `core.autocrlf=false`，更新与回滚不再把提示词改写成 CRLF；`.gitattributes` 固定 `prompts/` 与 `docs/prompt-pack/texts/` 使用 LF。
+- **CI 跨平台校验**：生成器与一致性检查统一把 CRLF 归一为 LF，Windows 上的 `bun test` 与提示词包检查恢复全绿。
+
 ## v1.4.0 - 2026-12-08
 
 提示词包独立分发与 OpenCode 2.4.5 对齐版本（Verified on OpenCode v2.4.5）：
