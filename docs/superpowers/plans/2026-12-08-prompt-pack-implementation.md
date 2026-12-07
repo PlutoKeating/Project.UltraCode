@@ -158,7 +158,8 @@ P1–P9 已完成，P10 的本地验证已完成：
 - P4–P7：`prompts.ts`、物化、插件模板读取、三个入口。
 - P8：`runtime.ts` 改为 pinned `git fetch`；superpowers commit `22f0b46`，ralph commit `7559f26`。
 - P9：`scripts/check-prompt-pack.ts` 接入 CI。
-- 验证：`bun test` 73 通过；`check` 通过；提示词包检查通过。
+- 验证：`bun test` 74 通过；`check` 通过；提示词包检查通过。
+- 独立审查：APPROVE，无阻塞项；非阻塞项已修复。
 
 未执行或待授权：
 

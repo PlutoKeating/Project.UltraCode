@@ -268,7 +268,7 @@ git 2.34。原因：`--filter=blob:none` 与稀疏克隆需要较新的 git；2.
 
 | 项 | 结果 |
 |---|---|
-| `bun test`（installer） | 73 通过，0 失败（含新增 `prompts.test.ts` 的 clone/update/拒绝非向前/rollback/overrides） |
+| `bun test`（installer） | 74 通过，0 失败（含新增 `prompts.test.ts` 与旧资产清理用例） |
 | `bun run --cwd packages/installer check` | 通过 |
 | `bun run scripts/check-prompt-pack.ts` | 通过 |
 | `prompts/` 与 `docs/prompt-pack/texts/` 逐文件 | 一致（检查脚本） |
@@ -277,3 +277,5 @@ git 2.34。原因：`--filter=blob:none` 与稀疏克隆需要较新的 git；2.
 | 作用时机（第 11 节） | 未做真实模型调用；仓库 `AGENTS.md` 禁止真实模型调用。模板读取与锚点注入已由 `conversation.test.ts` 覆盖 |
 | 端到端 | 用本地 bare 仓库与真实二进制跑通：首装、1.0.0→1.0.1 更新、rollback、overrides diff、apply 覆盖优先级、doctor |
 | `ci.yml` 的 tag 触发 | `push.branches: [main, feature/**]` 不含 tag，`prompts-v*` 不会触发 CI；`release.yml` 为手动触发 |
+| 独立审查 | `ultracode/reviewer` 给出 APPROVE，无阻塞项。5 条非阻塞项已修复：首装校验、指定 tag 缺 PACK.json 时拒绝、旧 `.agents` 清理、CI 工具扫描排除生成文件、移除死代码。rollback 的校验顺序在审查前已修复 |
+| 上游固定 commit | 本机分别用 superpowers `22f0b46` 与 ralph `7559f26` 执行 `git fetch --depth 1 origin <sha>` 成功 |
