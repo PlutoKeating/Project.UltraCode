@@ -102,6 +102,25 @@ describe("prompt pack distribution", () => {
     expect((await readState(paths))?.current).toBe("prompts-v1.1.0");
     expect(await readFile(join(paths.home, "prompts-src", "prompts", "kernel", "AGENTS.md"), "utf8")).toBe("# kernel v2\n");
 
+    // A pack that requires a newer runtime is refused before checkout.
+    git(["checkout", "-q", "main"]);
+    await writeFile(
+      join(work, "prompts", "PACK.json"),
+      JSON.stringify({ version: "2.0.0", minRuntime: "99.0.0", requiredTools: [], placeholders: {}, optional: {} }),
+    );
+    git(["add", "-A"]);
+    git(["commit", "-q", "-m", "incompatible runtime"]);
+    git(["tag", "prompts-v1.3.0"]);
+    git(["push", "-q", "origin", "main", "prompts-v1.3.0"]);
+    let incompatible: Error | null = null;
+    try {
+      await updatePrompts(paths);
+    } catch (error) {
+      incompatible = error as Error;
+    }
+    expect(incompatible?.message).toContain("needs UltraCode 99.0.0");
+    expect((await readState(paths))?.current).toBe("prompts-v1.1.0");
+
     const rolled = await rollbackPrompts(paths);
     expect(rolled.to).toBe("prompts-v1.0.0");
     expect(await readFile(join(paths.home, "prompts-src", "prompts", "kernel", "AGENTS.md"), "utf8")).toBe("# kernel v1\n");

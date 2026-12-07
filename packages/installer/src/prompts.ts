@@ -2,6 +2,8 @@ import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { join, posix, win32 } from "node:path";
 import { atomicWrite, exists, readText } from "./fs";
 import { run } from "./opencode";
+import installerPackage from "../package.json";
+import serverSource from "../../config/opencode/conversation/server.js" with { type: "text" };
 import { promptAssets, packManifest } from "./prompt-assets.generated";
 import type { Paths } from "./paths";
 
@@ -240,6 +242,7 @@ export async function updatePrompts(paths: Paths): Promise<PromptsChange> {
 
   if (!(await exists(join(promptsDir(paths), ".git")))) {
     await clonePrompts(paths, latest);
+    await verifyPack(paths);
     await writeState(paths, { current: latest, previous: state?.previous ?? "" });
     return { changed: true, from: null, to: latest, summary: "Fetched the prompt pack." };
   }
@@ -269,6 +272,7 @@ export async function updatePrompts(paths: Paths): Promise<PromptsChange> {
       );
     }
   }
+  await verifyPack(paths, latest);
   const diff = await git(["diff", "--stat", fromCommit || "HEAD", toCommit, "--", "prompts/"], {
     cwd: promptsDir(paths),
   });
@@ -284,6 +288,7 @@ export async function rollbackPrompts(paths: Paths): Promise<PromptsChange> {
   if (!state?.previous) throw new Error("No previous prompt version is recorded.");
   if (!(await remoteTagExists(state.previous))) throw new Error(`Previous tag ${state.previous} no longer exists remotely.`);
   await checkoutTag(paths, state.previous);
+  await verifyPack(paths);
   await writeState(paths, { current: state.previous, previous: state.current });
   return { changed: true, from: state.current, to: state.previous, summary: `Rolled back to ${state.previous}.` };
 }
@@ -340,6 +345,41 @@ export async function readPackVersion(paths: Paths): Promise<string> {
     return (JSON.parse(await readText(file)) as { version?: string }).version ?? packManifest.version;
   } catch {
     return packManifest.version;
+  }
+}
+
+function compareVersions(have: string, want: string): number {
+  const left = versionParts(have);
+  const right = versionParts(want);
+  for (let index = 0; index < Math.max(left.length, right.length); index++) {
+    const a = left[index] ?? 0;
+    const b = right[index] ?? 0;
+    if (a !== b) return a - b;
+  }
+  return 0;
+}
+
+async function readPackManifest(paths: Paths, ref?: string): Promise<{ minRuntime?: string; requiredTools?: string[] }> {
+  if (ref) {
+    const shown = await git(["show", `${ref}:prompts/PACK.json`], { cwd: promptsDir(paths) });
+    if (shown.code === 0) return JSON.parse(shown.stdout) as { minRuntime?: string; requiredTools?: string[] };
+  }
+  const file = join(promptsDir(paths), "prompts", "PACK.json");
+  if (await exists(file)) return JSON.parse(await readText(file)) as { minRuntime?: string; requiredTools?: string[] };
+  return {};
+}
+
+async function verifyPack(paths: Paths, ref?: string): Promise<void> {
+  const manifest = await readPackManifest(paths, ref);
+  if (manifest.minRuntime && compareVersions(installerPackage.version, manifest.minRuntime) < 0) {
+    throw new Error(
+      `This prompt pack needs UltraCode ${manifest.minRuntime} or newer; current version is ${installerPackage.version}.`,
+    );
+  }
+  for (const tool of manifest.requiredTools ?? []) {
+    if (tool.startsWith("ultracode_") && !serverSource.includes(tool)) {
+      throw new Error(`This prompt pack needs the ${tool} tool, which this UltraCode build does not provide.`);
+    }
   }
 }
 
