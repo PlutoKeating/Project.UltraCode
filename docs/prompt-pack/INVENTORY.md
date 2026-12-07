@@ -98,3 +98,12 @@
 - 每个进入 `texts/` 的文件都必须出现在上表中。
 - `texts/` 中出现的占位符必须在 `PACK.json` 的 `placeholders` 中有说明。
 - 搬运项的 diff 必须为空，或仅限表中列出的路径与 frontmatter 改动。
+
+## 实施状态（2026-12-08）
+
+| 范围 | 状态 |
+|---|---|
+| P01、P02、P04–P14、P16–P51、P56、P57 | 已完成。P02 的 `.agents` 快照与旧 `agents/`、`ralph/` 文本已从 UltraCode 删除；P13 归档随 subtree 位于 `prompts/archive/` |
+| P03 家目录入口 | 代码侧已完成（安装器不再创建家目录入口）；删除 `~/AGENTS.md`、`~/.agents`、`~/.config/opencode/AGENTS.md` 需要用户授权 |
+| P15 外部软链 | `feat/layout` 中已删除 `Project.Projects` 的 `CLAUDE.md`、`GEMINI.md` 软链；主工作区仍保留，待合并 |
+| P52–P55 | 不属于本次范围 |

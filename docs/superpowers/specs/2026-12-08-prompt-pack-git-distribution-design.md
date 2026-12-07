@@ -273,4 +273,6 @@ git 2.34。原因：`--filter=blob:none` 与稀疏克隆需要较新的 git；2.
 | `prompts/` 与 `docs/prompt-pack/texts/` 逐文件 | 一致（检查脚本） |
 | git 缺失时 `ensure_git` | 本机用隔离 PATH 验证：打印安装命令、安装后复检、失败时退出并给出手动命令 |
 | Windows `install.ps1` 语法 | 本机无 PowerShell，交由 CI 的 Windows job 解析 |
-| 作用时机（第 11 节） | 未做真实模型调用；`repo AGENTS.md` 禁止真实模型调用。模板读取与锚点注入已由 `conversation.test.ts` 覆盖 |
+| 作用时机（第 11 节） | 未做真实模型调用；仓库 `AGENTS.md` 禁止真实模型调用。模板读取与锚点注入已由 `conversation.test.ts` 覆盖 |
+| 端到端 | 用本地 bare 仓库与真实二进制跑通：首装、1.0.0→1.0.1 更新、rollback、overrides diff、apply 覆盖优先级、doctor |
+| `ci.yml` 的 tag 触发 | `push.branches: [main, feature/**]` 不含 tag，`prompts-v*` 不会触发 CI；`release.yml` 为手动触发 |
