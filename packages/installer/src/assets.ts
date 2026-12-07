@@ -74,4 +74,3 @@ export function assetTargets(): string[] {
   return [...new Set(targets)].sort();
 }
 
-export const assets = staticAssets;
