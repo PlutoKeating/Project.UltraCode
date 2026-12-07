@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.4.0 - 2026-12-08
+
+提示词包独立分发与 OpenCode 2.4.5 对齐版本（Verified on OpenCode v2.4.5）：
+
+- **提示词脱离二进制发布**：系统提示词收敛为 `prompts/` 规范包（kernel、9 个角色、6 个技能、system/tools 模板、Ralph 模板），由 `Project.Projects` 经 git subtree 维护；`prompts-vX.Y.Z` tag 即发布，`ultracode prompts update|rollback|status|diff|export` 在本地一键升级，不再需要升级整个二进制。
+- **覆盖层与离线兜底**：`~/.config/opencode/ultracode/overrides/` 文件级覆盖优先于规范包；规范包缺失或克隆失败时使用二进制内嵌副本，内核物化到 `ultracode/kernel/AGENTS.md` 并继续作为全局 instructions。
+- **安全更新**：稀疏浅克隆、tag 版本排序、祖先校验拒绝非向前更新、`minRuntime` 与必需工具检查、失败保持旧状态；回滚先校验再切换。
+- **三个入口**：`/ultracode-prompts`、TUI 命令面板、GUI 设置页均提供检查、升级、回滚；RPC 新增 `promptsStatus|Update|Rollback|Diff`。
+- **安装依赖**：`install.sh` / `install.ps1` 预检 git 2.34+，缺失时按平台自动安装并复检；上游 superpowers 与 Ralph 改为固定 commit 的 git 拉取，删除 tarball 下载与 sha256 校验代码。
+- **OpenCode `v2.4.5` 对齐**：运行时验证基线、`@opencode/plugin@2.4.5`、GUI 构建与真实宿主金丝雀全部通过；2.4.4 的 `session.http` 与 2.4.5 的 MCP 韧性、Code Mode 目录变化未触及 UltraCode 使用的插件契约。
+
 ## v1.3.0 - 2026-12-02
 
 默认工作流规范化与 OpenCode 上游对齐版本（Verified on OpenCode v2.4.3）：

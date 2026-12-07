@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { assets } from "./assets";
+import { assetTargets, assetsFor } from "./assets";
 import { additions, mergeJsonc, parseJsonc, retire, type Addition } from "./config";
 import { atomicWrite, backup, exists, makeExecutable, readText, sha256 } from "./fs";
 import { readManifest, writeManifest, type InstallManifest } from "./manifest";
@@ -11,8 +11,9 @@ import type { Paths } from "./paths";
 import { components } from "./components";
 import { hasRoleModelOverrides } from "./model-onboarding";
 import { browserReady, runtimeEntries, installRuntime } from "./runtime";
+import { ensureGit, ensurePrompts, MIN_GIT, promptsInfo } from "./prompts";
 
-export const VERSION = process.env.ULTRACODE_RELEASE_VERSION || "1.3.0";
+export const VERSION = process.env.ULTRACODE_RELEASE_VERSION || "1.4.0";
 
 export interface ApplyReport {
   added: string[];
@@ -42,25 +43,24 @@ export async function apply(paths: Paths, options: { runtime?: boolean } = {}): 
   const hashes: Record<string, string> = {};
   const conflicts: string[] = [];
 
+  if (options.runtime !== false && process.env.ULTRACODE_SKIP_PROMPTS !== "1") {
+    const sync = await ensurePrompts(paths);
+    if (!sync.ok && !sync.message.includes("skipped")) conflicts.push(`prompts: ${sync.message}`);
+  }
+
   const file = await configFile(paths);
   const source = (await exists(file)) ? await readText(file) : "{}";
   const owned = ownership(previous, file);
   const { managed, browser } = await components(paths, parseJsonc(source));
+  const packAssets = await assetsFor(paths, browser);
   const cleaned = retire(source, owned, managed);
   const merged = mergeJsonc(cleaned.text, managed);
   const records = [...cleaned.retained, ...additions(parseJsonc(cleaned.text), parseJsonc(merged.text))];
   if (options.runtime !== false && process.env.ULTRACODE_SKIP_RUNTIME !== "1") await installRuntime(paths);
 
-  for (const asset of assets) {
+  for (const asset of packAssets) {
     const target = join(paths.config, asset.target);
-    const template = asset.content.replaceAll("ultracode_playwright_*", browser + "_*");
-    const content = asset.target.endsWith("visual-evaluator.md")
-      ? template.replace(
-          "~/.config/opencode/ultracode/templates/UI_RUBRIC.md",
-          join(paths.config, "ultracode", "templates", "UI_RUBRIC.md"),
-        )
-      : template;
-    const nextHash = sha256(content);
+    const nextHash = sha256(asset.content);
     const current = (await exists(target)) ? await readText(target) : null;
     const currentHash = current === null ? null : sha256(current);
     const previousHash = previous?.files[asset.target];
@@ -75,10 +75,19 @@ export async function apply(paths: Paths, options: { runtime?: boolean } = {}): 
     }
     if (currentHash !== nextHash) {
       await backup(target, join(paths.home, "backups"));
-      await atomicWrite(target, content, asset.executable ? 0o755 : 0o644);
+      await atomicWrite(target, asset.content, asset.executable ? 0o755 : 0o644);
     }
     if (asset.executable) await makeExecutable(target);
     hashes[asset.target] = nextHash;
+  }
+
+  const currentTargets = new Set(packAssets.map((asset) => asset.target));
+  for (const [targetName, hash] of Object.entries(previous?.files ?? {})) {
+    if (currentTargets.has(targetName)) continue;
+    const target = join(paths.config, targetName);
+    if (!(await exists(target))) continue;
+    if (sha256(await readText(target)) === hash) await rm(target);
+    else conflicts.push(`${targetName} (legacy, locally modified)`);
   }
 
   conflicts.push(...merged.conflicts.map((item) => `config:${item}`));
@@ -101,12 +110,12 @@ export async function uninstall(paths: Paths): Promise<string[]> {
   const preserved: string[] = [];
   const manifest = await readManifest(paths);
   if (manifest) {
-    for (const asset of assets) {
-      const target = join(paths.config, asset.target);
+    for (const targetName of new Set([...assetTargets(), ...Object.keys(manifest.files)])) {
+      const target = join(paths.config, targetName);
       if (!(await exists(target))) continue;
       const currentHash = sha256(await readText(target));
-      if (currentHash !== manifest.files[asset.target]) {
-        preserved.push(asset.target);
+      if (currentHash !== manifest.files[targetName]) {
+        preserved.push(targetName);
         continue;
       }
       await rm(target);
@@ -133,9 +142,15 @@ export async function doctor(paths: Paths): Promise<string[]> {
   }
   const manifest = await readManifest(paths);
   if (!manifest) issues.push("UltraCode has not been applied");
-  for (const asset of assets) {
-    if (!(await exists(join(paths.config, asset.target)))) issues.push(`Missing ${asset.target}`);
+  for (const target of assetTargets()) {
+    if (!(await exists(join(paths.config, target)))) issues.push(`Missing ${target}`);
   }
+  const prompts = await promptsInfo(paths);
+  if (!prompts.installed && !(await exists(join(paths.config, "ultracode", "kernel", "AGENTS.md")))) {
+    issues.push("Prompt pack is not installed (run: ultracode prompts update)");
+  }
+  const tool = await ensureGit();
+  if (!tool.ok) issues.push(`git ${MIN_GIT}+ is required: ${tool.repair}`);
   const file = await configFile(paths);
   if (!(await exists(file))) issues.push("Missing OpenCode configuration");
   else {
@@ -153,7 +168,9 @@ export async function doctor(paths: Paths): Promise<string[]> {
       if (!(await exists(join(paths.runtime, path)))) issues.push("Missing runtime " + path);
     }
     try {
-      const roleIDs = assets.filter((a) => a.target.startsWith("agents/")).map((a) => a.target.slice(7, -3));
+      const roleIDs = assetTargets()
+        .filter((target) => target.startsWith("agents/"))
+        .map((target) => target.slice(7, -3));
       const source = await readText(file);
       const { browser, managed } = await components(paths, parseJsonc(source));
       if (mergeJsonc(source, managed).conflicts.includes("mcp.servers.ultracode_playwright")) {

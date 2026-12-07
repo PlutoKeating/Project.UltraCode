@@ -863,7 +863,7 @@ describe("ultracode-conversation durable checkpoints, circuit breaker, and /goal
     let currentServerState: any = {
       permissions: "auto",
       direction: "manual",
-      version: "1.3.0",
+      version: "1.4.0",
       checkpoints: {
         ses_long: "1234567890123456789012345678901234567890",
       } as Record<string, string>,
@@ -886,6 +886,10 @@ describe("ultracode-conversation durable checkpoints, circuit breaker, and /goal
         getState: async () => currentServerState,
         setMode: async () => currentServerState,
         toggleMode: async () => currentServerState,
+        promptsStatus: async () => ({ ok: true, output: "Pack version: 1.0.0" }),
+        promptsUpdate: async () => ({ ok: true, output: "Already up to date." }),
+        promptsRollback: async () => ({ ok: true, output: "Rolled back." }),
+        promptsDiff: async () => ({ ok: true, output: "No prompt overrides." }),
         clearCheckpoint: async ({ sessionID }: { sessionID: string }, options?: unknown) => {
           clearedCalls.push({ sessionID, options });
           const nextCheckpoints = { ...currentServerState.checkpoints };

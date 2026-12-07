@@ -83,7 +83,8 @@ ultracode pair      # Generate a pairing link & QR code for browser or mobile ac
 | `ultracode setup-models` | Configure optional multi-tier role model preferences |
 | `ultracode upgrade` | Update official OpenCode V2 and UltraCode together, then sync |
 | `ultracode sync` | Idempotently sync configuration, plugin, roles, and managed runtime |
-| `ultracode doctor` | Verify OpenCode version, plugin state, roles, and MCP health (zero model calls) |
+| `ultracode doctor` | Verify OpenCode version, plugin state, roles, MCP health, and prompt-pack status (zero model calls) |
+| `ultracode prompts <action>` | Check, update, roll back, diff overrides, or export the git-distributed prompt pack |
 | `ultracode ralph run <goal>` | Run isolated fresh-session Ralph iterations (`--worktree`, `--init`) |
 | `ultracode uninstall --yes` | Remove UltraCode cleanly while preserving user configs and backups |
 
@@ -91,11 +92,11 @@ ultracode pair      # Generate a pairing link & QR code for browser or mobile ac
 
 ```text
 Project.UltraCode/
-├── .agents/            # Shared collaboration rules and playbooks (vendored, not a submodule)
+├── prompts/            # Prompt pack (git subtree from Project.Projects; kernel, roles, skills, templates)
 ├── packages/
 │   ├── installer/      # Unified ultracode CLI, JSONC union merger & 6-target standalone builder
 │   ├── plugin-gui/     # OpenCode Desktop GUI plugin (ComposerPill & SettingsPage)
-│   └── config/         # Embedded OpenCode roles, Server/TUI/RPC conversation plugin & Ralph templates
+│   └── config/         # OpenCode Server/TUI/RPC conversation plugin (prompt text lives in prompts/)
 ├── scripts/            # Zero-prerequisite installers (install.sh, install.ps1) & 6-locale brand asset generator
 ├── website/            # Astro + Starlight 6-language website & docs (ultracode.plutokeating.beer)
 └── docs/               # Architecture, CLI API, Quick Start, Cloudflare guide & 6-locale SVG/OG assets

@@ -19,6 +19,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.3.14"
+      - run: bun run scripts/check-prompt-pack.ts
       - run: bun install --cwd packages/plugin-gui --frozen-lockfile
       - run: bun run --cwd packages/plugin-gui check
       - run: bun run --cwd packages/plugin-gui build

@@ -1,7 +1,7 @@
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import baseline from "../../config/upstream-baseline.json";
-import { atomicWrite, exists, makeExecutable, sha256 } from "./fs";
+import { atomicWrite, exists, makeExecutable } from "./fs";
 import { findOpenCode, run } from "./opencode";
 import type { Paths } from "./paths";
 
@@ -18,6 +18,7 @@ export interface UpstreamBaseline {
   superpowers: {
     repo: string;
     tag: string;
+    commit: string;
     tarballUrl: string;
     sha256: string;
   };
@@ -39,30 +40,27 @@ export const upstreamBaseline = baseline as UpstreamBaseline;
 export const PLAYWRIGHT_VERSION = upstreamBaseline.playwrightMcp.version;
 export const RALPH_COMMIT = upstreamBaseline.ralph.commit;
 export const SUPERPOWERS_TAG = upstreamBaseline.superpowers.tag;
+export const SUPERPOWERS_COMMIT = upstreamBaseline.superpowers.commit;
 const RUNTIME_LOCK = JSON.stringify({
   playwright: PLAYWRIGHT_VERSION,
   ralph: RALPH_COMMIT,
-  superpowers: SUPERPOWERS_TAG,
+  superpowers: SUPERPOWERS_COMMIT,
 });
 
-async function downloadVerified(url: string, expectedHash: string, target: string): Promise<void> {
-  if (await exists(target)) {
-    const cached = new Uint8Array(await Bun.file(target).arrayBuffer());
-    if (sha256(cached) === expectedHash) return;
-  }
-  const response = await fetch(url, { headers: { "User-Agent": "ultracode-installer" } });
-  if (!response.ok) throw new Error(`Download failed (${response.status}): ${url}`);
-  const data = new Uint8Array(await response.arrayBuffer());
-  const actual = sha256(data);
-  if (actual !== expectedHash) throw new Error(`Checksum mismatch for ${url}: expected ${expectedHash}, got ${actual}`);
-  await atomicWrite(target, data);
-}
-
-async function extractTar(archive: string, target: string): Promise<void> {
+async function clonePinned(repo: string, commit: string, target: string): Promise<void> {
   await rm(target, { recursive: true, force: true });
   await mkdir(target, { recursive: true });
-  const result = await run("tar", ["-xzf", archive, "-C", target, "--strip-components=1"]);
-  if (result.code !== 0) throw new Error(`Could not extract ${archive}: ${result.stderr}`);
+  const init = await run("git", ["init", "-q"], { cwd: target });
+  if (init.code !== 0) throw new Error(`Could not initialize ${repo}: ${init.stderr}`);
+  const remote = await run("git", ["remote", "add", "origin", `https://github.com/${repo}.git`], { cwd: target });
+  if (remote.code !== 0) throw new Error(`Could not configure ${repo}: ${remote.stderr}`);
+  const fetched = await run("git", ["fetch", "--depth", "1", "origin", commit], {
+    cwd: target,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+  });
+  if (fetched.code !== 0) throw new Error(`Could not fetch ${repo}@${commit}: ${fetched.stderr.trim()}`);
+  const checked = await run("git", ["checkout", "-q", "--detach", "FETCH_HEAD"], { cwd: target });
+  if (checked.code !== 0) throw new Error(`Could not check out ${repo}@${commit}: ${checked.stderr.trim()}`);
 }
 
 async function ensureRuntimeBunShim(paths: Paths): Promise<string> {
@@ -96,23 +94,12 @@ async function runBun(args: string[], options: { cwd?: string; env?: NodeJS.Proc
 }
 
 async function installVendored(paths: Paths): Promise<void> {
-  const vendor = join(paths.runtime, "vendor");
-  const downloads = join(paths.home, "downloads");
-  await mkdir(downloads, { recursive: true });
-  const superArchive = join(downloads, `superpowers-${SUPERPOWERS_TAG}.tgz`);
-  const ralphArchive = join(downloads, `ralph-${RALPH_COMMIT}.tgz`);
-  await downloadVerified(
-    upstreamBaseline.superpowers.tarballUrl,
-    upstreamBaseline.superpowers.sha256,
-    superArchive,
+  await clonePinned(
+    upstreamBaseline.superpowers.repo,
+    upstreamBaseline.superpowers.commit,
+    join(paths.runtime, "superpowers"),
   );
-  await downloadVerified(
-    upstreamBaseline.ralph.tarballUrl,
-    upstreamBaseline.ralph.sha256,
-    ralphArchive,
-  );
-  await extractTar(superArchive, join(paths.runtime, "superpowers"));
-  await extractTar(ralphArchive, join(vendor, "ralph"));
+  await clonePinned(upstreamBaseline.ralph.repo, upstreamBaseline.ralph.commit, join(paths.runtime, "vendor", "ralph"));
 }
 
 export const runtimeEntries = [

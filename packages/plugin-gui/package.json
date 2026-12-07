@@ -1,6 +1,6 @@
 {
   "name": "@ultracode/plugin-gui",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "check": "tsc --noEmit"
   },
   "devDependencies": {
-    "@opencode/plugin": "2.4.3",
+    "@opencode/plugin": "2.4.5",
     "solid-js": "^1.9.10",
     "typescript": "^5.9.3",
     "vite": "^7.1.0",

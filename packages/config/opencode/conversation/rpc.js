@@ -44,6 +44,22 @@ const stateSchema = {
   additionalProperties: false,
 }
 
+const promptInputSchema = {
+  type: "object",
+  properties: {},
+  additionalProperties: false,
+}
+
+const promptOutputSchema = {
+  type: "object",
+  properties: {
+    ok: { type: "boolean" },
+    output: { type: "string" },
+  },
+  required: ["ok", "output"],
+  additionalProperties: false,
+}
+
 export const UltraCodeRpc = Rpc.define({
   id: "ultracode",
   methods: {
@@ -93,6 +109,22 @@ export const UltraCodeRpc = Rpc.define({
     clearGoal: {
       input: sessionInputSchema,
       output: stateSchema,
+    },
+    promptsStatus: {
+      input: promptInputSchema,
+      output: promptOutputSchema,
+    },
+    promptsUpdate: {
+      input: promptInputSchema,
+      output: promptOutputSchema,
+    },
+    promptsRollback: {
+      input: promptInputSchema,
+      output: promptOutputSchema,
+    },
+    promptsDiff: {
+      input: promptInputSchema,
+      output: promptOutputSchema,
     },
   },
   events: {

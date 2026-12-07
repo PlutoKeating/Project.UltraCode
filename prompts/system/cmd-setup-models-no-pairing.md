@@ -1,0 +1,1 @@
+- Fewer than 2 chat models are currently configured; all roles inherit the active session model.

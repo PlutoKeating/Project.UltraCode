@@ -8,6 +8,7 @@ import { apply, doctor, uninstall, VERSION } from "./install";
 import { runSetupModelsCli } from "./model-onboarding";
 import { ensureOpenCode, passthroughOpenCode, run } from "./opencode";
 import { resolvePaths, type Paths } from "./paths";
+import { diffOverrides, ensureGit, exportKernel, MIN_GIT, promptsInfo, rollbackPrompts, updatePrompts } from "./prompts";
 import { runRalphWorkflow } from "./ralph";
 import { updateSelf } from "./release";
 import { runPlaywright } from "./runtime";
@@ -39,6 +40,7 @@ export function formatHelp(version = VERSION): string {
   ultracode doctor        Check setup
   ultracode uninstall     Remove UltraCode
   ultracode ralph         Run Ralph loop
+  ultracode prompts       Manage the prompt pack (status|update|rollback|diff|export)
   ultracode version       Print version`;
 }
 
@@ -117,6 +119,60 @@ async function removeOwnBinary(binaryPath: string): Promise<void> {
     child.on("error", () => {});
     child.unref();
   }
+}
+
+async function runPrompts(paths: Paths, args: string[], log: (msg: string) => void, error: (msg: string) => void): Promise<number> {
+  const action = args[0] || "status";
+  if (action === "status") {
+    const info = await promptsInfo(paths);
+    const git = await gitVersionSafe();
+    log(`Pack version: ${info.version}`);
+    log(`Installed: ${info.installed ? "yes" : "no"}`);
+    log(`Current tag: ${info.tag ?? "none"}`);
+    log(`Previous tag: ${info.previous ?? "none"}`);
+    log(`Files: ${info.files}`);
+    log(`git: ${git ?? "not available"}`);
+    return 0;
+  }
+  if (action === "export") {
+    const target = args[1];
+    if (!target) {
+      error("Usage: ultracode prompts export <absolute-path>");
+      return 2;
+    }
+    const written = await exportKernel(paths, target);
+    log(`Wrote ${written}`);
+    return 0;
+  }
+  if (action === "diff") {
+    const entries = await diffOverrides(paths);
+    if (entries.length === 0) {
+      log("No prompt overrides.");
+      return 0;
+    }
+    for (const entry of entries) log(`${entry.status}\t${entry.file}`);
+    return 0;
+  }
+  if (action === "update" || action === "rollback") {
+    const tool = await ensureGit();
+    if (!tool.ok) {
+      error(`git ${MIN_GIT}+ is required: ${tool.repair}`);
+      return 1;
+    }
+    const change = action === "update" ? await updatePrompts(paths) : await rollbackPrompts(paths);
+    log(change.summary);
+    const report = await apply(paths);
+    for (const conflict of report.conflicts) error(`Preserved: ${conflict}`);
+    log(`Prompt pack ${change.to} applied. Kernel changes apply to the next message; agent bodies apply to new sessions.`);
+    return 0;
+  }
+  error(`Unknown prompts action: ${action}. Use status, update, rollback, diff, or export.`);
+  return 2;
+}
+
+async function gitVersionSafe(): Promise<string | null> {
+  const status = await ensureGit();
+  return status.version;
 }
 
 export async function dispatch(argv: string[], paths: Paths = resolvePaths(), deps?: CliDeps): Promise<number> {
@@ -205,6 +261,8 @@ export async function dispatch(argv: string[], paths: Paths = resolvePaths(), de
       return d.runPlaywright(paths, args);
     case "ralph":
       return d.runRalphWorkflow(paths, args);
+    case "prompts":
+      return runPrompts(paths, args, d.log, d.error);
     case "version":
     case "--version":
     case "-v":

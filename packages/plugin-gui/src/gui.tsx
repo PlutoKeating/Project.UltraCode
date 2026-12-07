@@ -82,6 +82,14 @@ export default Plugin.define({
       "pill.clear": "Clear",
       "settings.permissions": "Command approvals",
       "settings.direction": "Direction questions",
+      "settings.prompts": "Prompt pack",
+      "settings.prompts.description": "Installed prompt version. Check, update, or roll back here.",
+      "prompts.check": "Check",
+      "prompts.update": "Update",
+      "prompts.rollback": "Rollback",
+      "command.prompts.update": "Update prompt pack",
+      "command.prompts.status": "Prompt pack status",
+      "error.prompts": "Could not update the prompt pack",
       "command.permissions": "Toggle Command approvals",
       "command.direction": "Toggle Direction questions",
       "command.goal.pause": "Pause active Goal",
@@ -103,6 +111,14 @@ export default Plugin.define({
       "pill.clear": "清除",
       "settings.permissions": "命令自动执行",
       "settings.direction": "关键方向确认",
+      "settings.prompts": "提示词包",
+      "settings.prompts.description": "已安装的提示词版本。在这里检查、升级或回滚。",
+      "prompts.check": "检查",
+      "prompts.update": "升级",
+      "prompts.rollback": "回滚",
+      "command.prompts.update": "升级提示词包",
+      "command.prompts.status": "提示词包状态",
+      "error.prompts": "无法更新提示词包",
       "command.permissions": "切换命令自动执行",
       "command.direction": "切换关键方向确认",
       "command.goal.pause": "暂停当前目标",
@@ -124,6 +140,14 @@ export default Plugin.define({
       "pill.clear": "مسح",
       "settings.permissions": "موافقات الأوامر",
       "settings.direction": "أسئلة الاتجاه",
+      "settings.prompts": "حزمة التعليمات",
+      "settings.prompts.description": "إصدار التعليمات المثبت. تحقق أو حدّث أو تراجع من هنا.",
+      "prompts.check": "تحقق",
+      "prompts.update": "تحديث",
+      "prompts.rollback": "تراجع",
+      "command.prompts.update": "تحديث حزمة التعليمات",
+      "command.prompts.status": "حالة حزمة التعليمات",
+      "error.prompts": "تعذّر تحديث حزمة التعليمات",
       "command.permissions": "تبديل موافقات الأوامر",
       "command.direction": "تبديل أسئلة الاتجاه",
       "command.goal.pause": "إيقاف الهدف النشط مؤقتاً",
@@ -145,6 +169,14 @@ export default Plugin.define({
       "pill.clear": "Effacer",
       "settings.permissions": "Approbation des commandes",
       "settings.direction": "Questions d’orientation",
+      "settings.prompts": "Pack d’instructions",
+      "settings.prompts.description": "Version installée. Vérifier, mettre à jour ou revenir en arrière ici.",
+      "prompts.check": "Vérifier",
+      "prompts.update": "Mettre à jour",
+      "prompts.rollback": "Revenir",
+      "command.prompts.update": "Mettre à jour le pack d’instructions",
+      "command.prompts.status": "État du pack d’instructions",
+      "error.prompts": "Impossible de mettre à jour le pack d’instructions",
       "command.permissions": "Basculer l’approbation des commandes",
       "command.direction": "Basculer les questions d’orientation",
       "command.goal.pause": "Mettre l’objectif en pause",
@@ -166,6 +198,14 @@ export default Plugin.define({
       "pill.clear": "Очистить",
       "settings.permissions": "Одобрение команд",
       "settings.direction": "Вопросы по направлению",
+      "settings.prompts": "Пакет инструкций",
+      "settings.prompts.description": "Установленная версия. Проверить, обновить или откатить здесь.",
+      "prompts.check": "Проверить",
+      "prompts.update": "Обновить",
+      "prompts.rollback": "Откатить",
+      "command.prompts.update": "Обновить пакет инструкций",
+      "command.prompts.status": "Состояние пакета инструкций",
+      "error.prompts": "Не удалось обновить пакет инструкций",
       "command.permissions": "Переключить одобрение команд",
       "command.direction": "Переключить вопросы по направлению",
       "command.goal.pause": "Приостановить активную цель",
@@ -187,6 +227,14 @@ export default Plugin.define({
       "pill.clear": "Limpiar",
       "settings.permissions": "Aprobación de comandos",
       "settings.direction": "Preguntas de dirección",
+      "settings.prompts": "Paquete de instrucciones",
+      "settings.prompts.description": "Versión instalada. Comprobar, actualizar o revertir aquí.",
+      "prompts.check": "Comprobar",
+      "prompts.update": "Actualizar",
+      "prompts.rollback": "Revertir",
+      "command.prompts.update": "Actualizar paquete de instrucciones",
+      "command.prompts.status": "Estado del paquete de instrucciones",
+      "error.prompts": "No se pudo actualizar el paquete de instrucciones",
       "command.permissions": "Alternar aprobación de comandos",
       "command.direction": "Alternar preguntas de dirección",
       "command.goal.pause": "Pausar objetivo activo",
@@ -204,6 +252,7 @@ export default Plugin.define({
       checkpoints: {},
       goals: {},
     });
+    const [promptInfo, setPromptInfo] = createSignal("");
 
     createKeyed(
       () => ctx.client,
@@ -227,6 +276,12 @@ export default Plugin.define({
         };
 
         void loadInitialState();
+        void rpc
+          .promptsStatus({})
+          .then((result) => {
+            if (!controller.signal.aborted) setPromptInfo((result as { output?: string }).output ?? "");
+          })
+          .catch(() => {});
         const unsubscribe = rpc.events.on("changed", (event) => {
           if (!controller.signal.aborted) setState(normalizeState(event.data));
         });
@@ -249,6 +304,17 @@ export default Plugin.define({
       const normalized = normalizeState(next);
       setState(normalized);
       return normalized;
+    };
+
+    const runPrompts = async (action: "promptsStatus" | "promptsUpdate" | "promptsRollback" | "promptsDiff") => {
+      try {
+        const result = (await ctx.client.rpc(UltraCodeRpc)[action]({})) as { ok?: boolean; output?: string };
+        const output = result.output ?? "";
+        setPromptInfo(output.split("\n").slice(0, 2).join(" · "));
+        ctx.toast.show({ title: output || "Done" });
+      } catch {
+        ctx.toast.show({ variant: "error", title: ctx.t("error.prompts") });
+      }
     };
 
     type SessionTarget = {
@@ -402,6 +468,11 @@ export default Plugin.define({
             title: ctx.t("settings.direction"),
             keywords: "ultracode direction questions manual",
           },
+          {
+            id: "prompts",
+            title: ctx.t("settings.prompts"),
+            keywords: "ultracode prompts version update rollback",
+          },
         ];
       },
       render: () => {
@@ -425,11 +496,45 @@ export default Plugin.define({
                   onChange={(checked) => void updateMode("direction", checked ? "manual" : "auto").catch(handleError)}
                 />
               </ui.SettingsRow>
+              <ui.SettingsRow
+                id="prompts"
+                title={ctx.t("settings.prompts")}
+                description={promptInfo() || ctx.t("settings.prompts.description")}
+              >
+                <>
+                  <ui.Button onClick={() => void runPrompts("promptsUpdate")}>{ctx.t("prompts.update")}</ui.Button>
+                  <ui.Button onClick={() => void runPrompts("promptsRollback")}>{ctx.t("prompts.rollback")}</ui.Button>
+                </>
+              </ui.SettingsRow>
             </ui.SettingsSection>
           </ui.SettingsLayout>
         );
       },
     });
+
+    ctx.add(
+      Command,
+      (): Command => ({
+        id: "prompts-status",
+        title: ctx.t("command.prompts.status"),
+        group: "UltraCode",
+        run: async () => {
+          await runPrompts("promptsStatus");
+        },
+      }),
+    );
+
+    ctx.add(
+      Command,
+      (): Command => ({
+        id: "prompts-update",
+        title: ctx.t("command.prompts.update"),
+        group: "UltraCode",
+        run: async () => {
+          await runPrompts("promptsUpdate");
+        },
+      }),
+    );
 
     ctx.add(
       Command,

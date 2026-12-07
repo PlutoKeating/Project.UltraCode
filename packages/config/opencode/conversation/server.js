@@ -3,6 +3,7 @@ import { spawn } from "node:child_process"
 import { Rpc } from "@opencode/plugin/rpc"
 import { getAll, mode, set, toggle } from "./settings.js"
 import { UltraCodeRpc } from "./rpc.js"
+import { readPrompt, renderPrompt, runPromptsCommand } from "./prompts.js"
 import { buildGoalAnchor, evaluateWorkspaceGate, mutateTaskGraph } from "./goal-gate.js"
 import {
   applyRoleModelPreferencesJsonc,
@@ -14,7 +15,7 @@ import {
   writeConfigAtomically,
 } from "./onboarding.js"
 
-const VERSION = "1.3.0"
+const VERSION = "1.4.0"
 const BOOT_ID = (globalThis.__ultracodeBootID ??= randomUUID())
 const GOAL_PREFIX = "goal:"
 const LEGACY_CHECKPOINT_PREFIX = "checkpoint:"
@@ -56,7 +57,6 @@ export const OpencodeGoalRpc = Rpc.define({
   },
 })
 
-const guidance = `Help the user direct work in terms of audience, behavior, architecture and acceptance. Read project instructions. Directly handle bounded work. For ambiguous work research alternatives and batch consequential questions. A request to discuss or plan authorizes only that scope. For a clear extended delivery goal, use ultracode_checkpoint to schedule the next milestone when needed, without asking the user to activate a mode. Update or clear it as the user steers. Keep committable task, progress and handoff files in the repository for long work, using the project's convention or .ralph/. Record evidence and the next action. Delegate bounded work to fresh native subagents when useful. Keep the user's model unless their preferences, configured role mappings or allowed model pool justify another. Learn recurring preferences from feedback, with the user's ability to inspect, correct and forget them via conversation. Store only relevant working preferences in project notes. Follow repository Git rules and the user's configured author identity. Have complex changes independently reviewed; operate user-visible interfaces and visually inspect their rendered output. Keep routine messages to milestones, blockers and outcomes. If progress stalls, revise the approach or report the blocker. Continue while meaningful progress is possible. Close the checkpoint before asking the user a question, stopping, or reporting completion.`
 
 function extractModelList(raw) {
   if (Array.isArray(raw)) return raw
@@ -336,6 +336,11 @@ export default {
       })
       .catch(() => null)
 
+    const promptCommand = async (action) => {
+      const result = await runPromptsCommand([action])
+      return { ok: result.code === 0, output: result.output }
+    }
+
     registration = await ctx.rpc.register(UltraCodeRpc, {
       getState: async () => syncState(),
       setMode: async (input) => {
@@ -360,6 +365,10 @@ export default {
       pauseGoal: async (input) => pauseSessionGoal(input.sessionID, "Paused by user", true),
       resumeGoal: async (input) => resumeSessionGoal(input.sessionID),
       clearGoal: async (input) => clearSessionGoal(input.sessionID, true),
+      promptsStatus: async () => promptCommand("status"),
+      promptsUpdate: async () => promptCommand("update"),
+      promptsRollback: async () => promptCommand("rollback"),
+      promptsDiff: async () => promptCommand("diff"),
     })
 
     if (typeof ctx.agent?.transform === "function") {
@@ -459,24 +468,15 @@ export default {
         await ctx.session.update?.({ sessionID, title: truncateTitle(objective, 60) }).catch(() => {})
       }
 
-      const directionDirective =
-        effectiveDirection === "manual"
-          ? "Before writing production code on ambiguous requirements, research relevant community/OSS prior art and batch all consequential scope, UX, or architecture questions upfront in a single multi-choice `question` card, then wait for the user's reply."
-          : "Autonomous direction mode is active: resolve non-destructive design and implementation trade-offs autonomously within the stated scope without stopping to ask routine questions, recording your rulings clearly."
+      const directionDirective = readPrompt(
+        effectiveDirection === "manual" ? "system/direction-goal-manual.md" : "system/direction-goal-auto.md",
+      )
 
-      const kickoff = [
-        `<ultracode_goal_anchor>`,
-        `<objective>`,
-        objective,
-        `</objective>`,
-        `</ultracode_goal_anchor>`,
-        ``,
-        `UltraCode Goal Engine is active for this session (${MAX_GOAL_ROUNDS} max continuation rounds, deterministic workspace evidence gate enabled).`,
-        `- ${directionDirective}`,
-        `- For multi-feature work, initialize and maintain \`.opencode/ultracode/FEATURE_LIST.json\` via \`ultracode_task_graph\` and schedule bounded milestones via \`ultracode_checkpoint\`.`,
-        `- Delegate isolated implementation, review (\`ultracode/reviewer\`), and real-browser QA (\`ultracode/visual-evaluator\`) to fresh subagents with non-overlapping owned files.`,
-        `- Do not declare completion until all tests, builds, and workspace evidence gates pass with fresh proof.`,
-      ].join("\n")
+      const kickoff = renderPrompt("system/goal-kickoff.md", {
+        OBJECTIVE: objective,
+        MAX_ROUNDS: MAX_GOAL_ROUNDS,
+        DIRECTION_DIRECTIVE: directionDirective,
+      })
 
       await sendSessionInput(sessionID, kickoff)
     }
@@ -484,13 +484,7 @@ export default {
     const executeReviewCommand = async ({ sessionID, prompt }) => {
       const scopeArg = String(prompt?.text || "").trim()
       const targetDesc = scopeArg ? `target scope \`${scopeArg}\`` : "the current working tree and branch changes"
-      const reviewPrompt = [
-        `Run an independent evidence-based verification review of ${targetDesc}.`,
-        `1. Inspect \`git status --short\` and the exact diff range without self-grading your own work inline.`,
-        `2. Dispatch a fresh \`subagent\` with \`agent: "ultracode/reviewer"\` against the real diff, project instructions, and acceptance criteria.`,
-        `3. If user-facing UI, styles, or routes were touched, also start or verify the live preview and dispatch \`agent: "ultracode/visual-evaluator"\` for real Chromium interaction and responsive inspection.`,
-        `4. Report the independent verdict(s) with cited file:line and command evidence, or fix any blocking findings before signing off.`,
-      ].join("\n")
+      const reviewPrompt = renderPrompt("system/cmd-review.md", { TARGET: targetDesc })
       await sendSessionInput(sessionID, reviewPrompt)
     }
 
@@ -537,21 +531,12 @@ export default {
         ? Object.entries(rec.roles)
             .map(([role, spec]) => `- \`${role}\` → \`${spec}\``)
             .join("\n")
-        : "- Fewer than 2 chat models are currently configured; all roles inherit the active session model."
+        : readPrompt("system/cmd-setup-models-no-pairing.md")
 
-      const interactivePrompt = [
-        `Help the user configure optional UltraCode per-role model preferences in \`${cfgFile}\` (without modifying \`agents/*.md\`).`,
-        ``,
-        `Detected recommended pairing from the user's configured OpenCode models:`,
-        mappingLines,
-        ``,
-        `Present a concise multi-choice \`question\` card asking whether to:`,
-        `1. Apply the recommended multi-tier role models above (Recommended when >=2 models exist)`,
-        `2. Keep default active-session model inheritance across all roles`,
-        `3. Customize individual role models from their available pool`,
-        ``,
-        `After the user answers, update only \`agents.<role>.model\` in \`${cfgFile}\` while preserving all existing JSONC comments and unrelated settings.`,
-      ].join("\n")
+      const interactivePrompt = renderPrompt("system/cmd-setup-models.md", {
+        CONFIG_FILE: cfgFile,
+        MAPPING_LINES: mappingLines,
+      })
       await sendSessionInput(sessionID, interactivePrompt)
     }
 
@@ -572,6 +557,23 @@ export default {
         execute: executeSetupModelsCommand,
       })
       editor.add({
+        name: "ultracode-prompts",
+        description: "Manage the UltraCode prompt pack (status|update|rollback|diff)",
+        execute: async ({ sessionID, prompt }) => {
+          const raw = String(prompt?.text || "").trim()
+          const action = (raw.split(/\s+/)[0] || "status").toLowerCase()
+          if (!["status", "update", "rollback", "diff"].includes(action)) {
+            await ctx.session.synthetic({
+              sessionID,
+              text: "Usage: `/ultracode-prompts [status|update|rollback|diff]`",
+            })
+            return
+          }
+          const result = await runPromptsCommand([action])
+          await ctx.session.synthetic({ sessionID, text: result.output || (result.code === 0 ? "Done." : "Prompt command failed.") })
+        },
+      })
+      editor.add({
         name: "approvals",
         description: `[${cached.permissions}] Command approvals (auto|manual)`,
         execute: async ({ prompt }) => applySlashMode("permissions", prompt?.text),
@@ -590,8 +592,7 @@ export default {
     await ctx.tool.transform((editor) => {
       editor.add({
         name: "ultracode_model",
-        description:
-          "List available model IDs, or switch this session to an explicitly requested model or a model within the user-authorized pool. Omit both fields to list.",
+        description: readPrompt("tools/ultracode_model.md"),
         options: { codemode: true },
         input: { type: "object", properties: { providerID: { type: "string" }, id: { type: "string" } }, additionalProperties: false },
         execute: async ({ providerID, id }, context) => {
@@ -606,7 +607,7 @@ export default {
       editor.add({
         name: "ultracode_checkpoint",
         options: { codemode: false },
-        description: "Schedule the next milestone of the current authorized goal. Pass empty next to clear it. Re-arm only while making progress.",
+        description: readPrompt("tools/ultracode_checkpoint.md"),
         input: { type: "object", properties: { next: { type: "string" } }, required: ["next"], additionalProperties: false },
         execute: async (input, context) => {
           const key = GOAL_PREFIX + context.sessionID
@@ -693,8 +694,7 @@ export default {
       editor.add({
         name: "ultracode_task_graph",
         options: { codemode: true },
-        description:
-          "Manage .opencode/ultracode/FEATURE_LIST.json deterministically (status, init, claim with non-overlapping ownedFiles & dependency check, verify with executedCommand + evidenceSummary, or block).",
+        description: readPrompt("tools/ultracode_task_graph.md"),
         input: {
           type: "object",
           properties: {
@@ -879,16 +879,14 @@ export default {
         event.system.push({
           type: "text",
           text:
-            guidance +
-            (direction === "manual"
-              ? " Ask the user about material direction changes."
-              : " Resolve directional choices yourself within the user's stated scope."),
+            readPrompt("system/guidance.md") +
+            readPrompt(direction === "manual" ? "system/direction-system-manual.md" : "system/direction-system-auto.md"),
         })
 
         if (transitionedFromPlanSessions.has(event.sessionID) && currentAgent && currentAgent !== "UltraPlan") {
           event.system.push({
             type: "text",
-            text: `<system-update>Active agent switched from read-only UltraPlan to ${currentAgent}. Earlier read-only planning restrictions no longer apply; file edits, commands, verification, and subagent delegation are authorized.</system-update>`,
+            text: renderPrompt("system/system-update-agent-switch.md", { CURRENT_AGENT: currentAgent }),
           })
         }
 
@@ -916,7 +914,12 @@ export default {
                 await markModelRoutingGuided("shown").catch(() => {})
                 event.system.push({
                   type: "text",
-                  text: `<ultracode_onboarding_hint>Multiple configured models were detected (recommended tier pairing: deep=${rec.deep}, coding=${rec.coding}, fast=${rec.fast}, visual=${rec.visual}). Without blocking the user's request, include a brief one-line tip at the end of your response noting they can run \`/setup-models\` (or \`/setup-models recommended\`) anytime to bind optional per-role model preferences in opencode.jsonc.</ultracode_onboarding_hint>`,
+                  text: renderPrompt("system/onboarding-hint.md", {
+                    DEEP: rec.deep,
+                    CODING: rec.coding,
+                    FAST: rec.fast,
+                    VISUAL: rec.visual,
+                  }),
                 })
               } else {
                 onboardingCheckedUntil = Date.now() + 60_000
@@ -1005,9 +1008,10 @@ export default {
           updatedAt: Date.now(),
         })
         await emitChanged()
-        const text = raw.explicit
-          ? `Continue the authorized goal ("${raw.objective}") from the latest handoff: ${milestone}`
-          : "Continue the authorized goal from the latest handoff: " + milestone
+        const text = renderPrompt(
+          raw.explicit ? "system/goal-milestone-explicit.md" : "system/goal-milestone-implicit.md",
+          { OBJECTIVE: raw.objective, MILESTONE: milestone },
+        )
         await ctx.session.synthetic({
           sessionID: event.sessionID,
           text,
@@ -1051,11 +1055,10 @@ export default {
         await emitChanged()
         await ctx.session.synthetic({
           sessionID: event.sessionID,
-          text: [
-            `Workspace completion gate blocked finishing "${raw.objective}". Pending verification items:`,
-            ...gate.blockers.map((b) => `- ${b}`),
-            `Complete and verify the pending items with real command/QA evidence, or schedule the next bounded milestone with ultracode_checkpoint.`,
-          ].join("\n"),
+          text: renderPrompt("system/goal-gate-blocked.md", {
+            OBJECTIVE: raw.objective,
+            BLOCKERS: gate.blockers.map((b) => `- ${b}`).join("\n"),
+          }),
         })
         return
       }
@@ -1070,7 +1073,7 @@ export default {
         await emitChanged()
         await ctx.session.synthetic({
           sessionID: event.sessionID,
-          text: `Clarification answered for goal "${raw.objective}". Proceed with implementation and verification, tracking features in .opencode/ultracode/FEATURE_LIST.json or milestones via ultracode_checkpoint.`,
+          text: renderPrompt("system/goal-clarification-answered.md", { OBJECTIVE: raw.objective }),
         })
         return
       }

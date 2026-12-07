@@ -6,7 +6,7 @@ export function managedConfig(paths: Paths): { [key: string]: JsonValue } {
   const pathJoin = paths.config.includes("\\") ? win32.join : posix.join;
   return {
     default_agent: "UltraBuild",
-    instructions: [pathJoin(paths.config, ".agents", "AGENTS.md")],
+    instructions: [pathJoin(paths.config, "ultracode", "kernel", "AGENTS.md")],
     agents: {
       build: { hidden: true },
       plan: { hidden: true },
