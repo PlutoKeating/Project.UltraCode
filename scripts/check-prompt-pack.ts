@@ -53,6 +53,15 @@ export async function checkPromptPack(): Promise<string[]> {
     }
   }
 
+  const rootAgents = join(packRoot, "AGENTS.md");
+  if (await Bun.file(rootAgents).exists()) {
+    if ((await text(rootAgents)) !== (await text(join(packRoot, "kernel", "AGENTS.md")))) {
+      issues.push("prompts/AGENTS.md differs from prompts/kernel/AGENTS.md");
+    }
+  } else {
+    issues.push("prompts/AGENTS.md is missing; it is the standalone entry point");
+  }
+
   const packManifestText = await text(join(packRoot, "PACK.json"));
   const textsManifestText = await text(join(textsRoot, "PACK.json"));
   if (JSON.stringify(JSON.parse(packManifestText)) !== JSON.stringify(JSON.parse(textsManifestText))) {
