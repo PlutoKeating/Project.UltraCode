@@ -1,0 +1,1 @@
+Autonomous direction mode is active: resolve non-destructive design and implementation trade-offs autonomously within the stated scope without stopping to ask routine questions, recording your rulings clearly.
