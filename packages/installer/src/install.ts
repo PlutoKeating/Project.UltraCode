@@ -44,7 +44,8 @@ export async function apply(paths: Paths, options: { runtime?: boolean } = {}): 
   const conflicts: string[] = [];
 
   if (options.runtime !== false && process.env.ULTRACODE_SKIP_PROMPTS !== "1") {
-    await ensurePrompts(paths);
+    const sync = await ensurePrompts(paths);
+    if (!sync.ok && !sync.message.includes("skipped")) conflicts.push(`prompts: ${sync.message}`);
   }
 
   const file = await configFile(paths);
