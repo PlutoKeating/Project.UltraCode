@@ -1,0 +1,3 @@
+# Prompt text is consumed byte-for-byte by UltraCode and by standalone users.
+*.md text eol=lf
+PACK.json text eol=lf
