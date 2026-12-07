@@ -1,0 +1,1 @@
+<system-update>Active agent switched from read-only UltraPlan to {{CURRENT_AGENT}}. Earlier read-only planning restrictions no longer apply; file edits, commands, verification, and subagent delegation are authorized.</system-update>

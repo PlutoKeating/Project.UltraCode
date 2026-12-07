@@ -1,0 +1,1 @@
+Before writing production code on ambiguous requirements, research relevant community/OSS prior art and batch all consequential scope, UX, or architecture questions upfront in a single multi-choice `question` card, then wait for the user's reply.
