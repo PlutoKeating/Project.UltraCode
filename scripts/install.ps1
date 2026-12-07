@@ -126,8 +126,66 @@
     return $false
   }
 
+  function Get-GitVersion {
+    $cmd = Get-Command git.exe, git.cmd -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $cmd) { return $null }
+    $res = Invoke-NativeLogged $cmd.Source @('--version')
+    if ($res.Code -ne 0) { return $null }
+    if ($res.Output -match '(\d+)\.(\d+)\.(\d+)') {
+      return @{ Major = [int]$Matches[1]; Minor = [int]$Matches[2]; Patch = [int]$Matches[3]; Path = $cmd.Source }
+    }
+    return $null
+  }
+
+  function Test-GitVersion($Version) {
+    if (-not $Version) { return $false }
+    return ($Version.Major -gt 2) -or ($Version.Major -eq 2 -and $Version.Minor -ge 34)
+  }
+
+  function Refresh-GitPath {
+    $candidates = @(
+      (Join-Path $env:ProgramFiles 'Git\cmd'),
+      (Join-Path $env:ProgramFiles 'Git\bin'),
+      (Join-Path $env:LOCALAPPDATA 'Programs\Git\cmd')
+    )
+    foreach ($candidate in $candidates) {
+      if ((Test-Path -LiteralPath $candidate) -and (($env:PATH -split ';') -notcontains $candidate)) {
+        $env:PATH = "$candidate;$env:PATH"
+      }
+    }
+  }
+
+  function Ensure-Git {
+    $git = Get-GitVersion
+    if (Test-GitVersion $git) { return }
+
+    $winget = Get-Command winget.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+    $scoop = Get-Command scoop -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($winget) {
+      $install = 'winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements'
+      [Console]::Error.WriteLine("Installing git: $install")
+      $res = Invoke-NativeLogged $winget.Source @('install', '--id', 'Git.Git', '-e', '--accept-package-agreements', '--accept-source-agreements')
+      if ($res.Code -ne 0) { throw "git installation failed. Run: $install" }
+    } elseif ($scoop) {
+      $install = 'scoop install git'
+      [Console]::Error.WriteLine("Installing git: $install")
+      $res = Invoke-NativeLogged $scoop.Source @('install', 'git')
+      if ($res.Code -ne 0) { throw "git installation failed. Run: $install" }
+    } else {
+      throw 'git 2.34 or newer is required. Install it from https://git-scm.com/download/win, then run this installer again.'
+    }
+
+    Refresh-GitPath
+    $git = Get-GitVersion
+    if (-not (Test-GitVersion $git)) {
+      throw 'git 2.34 or newer is required after installation. Restart the terminal, then run this installer again.'
+    }
+  }
+
   $prevExplicitOpenCode = $env:ULTRACODE_OPENCODE_BIN
   try {
+    Invoke-Step 'Checking git' { Ensure-Git }
+
     $opencodeBin = Find-OpenCode
     if ($opencodeBin) {
       Invoke-Step 'Updating OpenCode' {

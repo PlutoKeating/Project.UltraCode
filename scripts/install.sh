@@ -69,6 +69,70 @@ resolve_opencode() {
   return 1
 }
 
+git_version_ok() {
+  local out major minor
+  out="$(git version 2>/dev/null || true)"
+  if [[ ! "$out" =~ ([0-9]+)\.([0-9]+) ]]; then
+    return 1
+  fi
+  major="${BASH_REMATCH[1]}"
+  minor="${BASH_REMATCH[2]}"
+  if [[ "$major" -gt 2 ]]; then
+    return 0
+  fi
+  [[ "$major" -eq 2 && "$minor" -ge 34 ]]
+}
+
+ensure_git() {
+  if command -v git >/dev/null 2>&1 && git_version_ok; then
+    return 0
+  fi
+
+  local cmd=""
+  case "$(uname -s)" in
+    Darwin)
+      if command -v brew >/dev/null 2>&1; then
+        cmd="brew install git"
+      else
+        cmd="xcode-select --install"
+      fi
+      ;;
+    Linux)
+      if command -v apt-get >/dev/null 2>&1; then
+        cmd="sudo apt-get update && sudo apt-get install -y git"
+      elif command -v dnf >/dev/null 2>&1; then
+        cmd="sudo dnf install -y git"
+      elif command -v pacman >/dev/null 2>&1; then
+        cmd="sudo pacman -S --noconfirm git"
+      elif command -v zypper >/dev/null 2>&1; then
+        cmd="sudo zypper install -y git"
+      fi
+      ;;
+  esac
+
+  if [[ -z "$cmd" ]]; then
+    printf 'UltraCode: git 2.34 or newer is required. Install it, then run this installer again.\n' >&2
+    exit 1
+  fi
+
+  printf 'Installing git: %s\n' "$cmd" >&2
+  if [[ "$cmd" == "xcode-select --install" ]]; then
+    "$cmd" </dev/null >/dev/null 2>&1 || true
+    printf 'Complete the Command Line Tools prompt, then run this installer again.\n' >&2
+    exit 1
+  fi
+
+  if ! bash -c "$cmd" </dev/null; then
+    printf 'UltraCode: git installation failed. Run: %s\n' "$cmd" >&2
+    exit 1
+  fi
+
+  if ! command -v git >/dev/null 2>&1 || ! git_version_ok; then
+    printf 'UltraCode: git 2.34 or newer is required after installation. Run: %s\n' "$cmd" >&2
+    exit 1
+  fi
+}
+
 check_opencode_version() {
   local bin="$1"
   local out ver major minor patch
@@ -216,6 +280,8 @@ main() {
   case ":${PATH:-}:" in
     *":$bin_dir:"*) in_invoking_path=1 ;;
   esac
+
+  ensure_git
 
   local opencode_bin=""
   if opencode_bin="$(resolve_opencode)"; then
