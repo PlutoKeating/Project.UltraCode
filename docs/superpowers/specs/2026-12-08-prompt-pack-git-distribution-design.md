@@ -279,3 +279,4 @@ git 2.34。原因：`--filter=blob:none` 与稀疏克隆需要较新的 git；2.
 | `ci.yml` 的 tag 触发 | `push.branches: [main, feature/**]` 不含 tag，`prompts-v*` 不会触发 CI；`release.yml` 为手动触发 |
 | 独立审查 | `ultracode/reviewer` 给出 APPROVE，无阻塞项。5 条非阻塞项已修复：首装校验、指定 tag 缺 PACK.json 时拒绝、旧 `.agents` 清理、CI 工具扫描排除生成文件、移除死代码。rollback 的校验顺序在审查前已修复 |
 | 上游固定 commit | 本机分别用 superpowers `22f0b46` 与 ralph `7559f26` 执行 `git fetch --depth 1 origin <sha>` 成功 |
+| 真实远端分发 | 推送 `prompts-v1.0.0` 后，在空 HOME 中执行 `ultracode prompts update`，从 GitHub 稀疏克隆成功，`prompts status` 显示 1.0.0，`doctor` 返回 Ready |
