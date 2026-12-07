@@ -387,6 +387,13 @@ export function joinFor(paths: Paths): (...parts: string[]) => string {
   return paths.config.includes("\\") ? win32.join : posix.join;
 }
 
+export async function exportKernel(paths: Paths, target: string): Promise<string> {
+  const content = await packFile(paths, "kernel/AGENTS.md");
+  if (content === null) throw new Error("The kernel is not available in the prompt pack or the embedded copy.");
+  await atomicWrite(target, content.endsWith("\n") ? content : `${content}\n`);
+  return target;
+}
+
 export async function writeEmbeddedPack(paths: Paths): Promise<void> {
   const target = join(paths.config, "ultracode", "prompts-embedded.json");
   await mkdir(join(paths.config, "ultracode"), { recursive: true });

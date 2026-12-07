@@ -8,7 +8,7 @@ import { apply, doctor, uninstall, VERSION } from "./install";
 import { runSetupModelsCli } from "./model-onboarding";
 import { ensureOpenCode, passthroughOpenCode, run } from "./opencode";
 import { resolvePaths, type Paths } from "./paths";
-import { diffOverrides, ensureGit, MIN_GIT, promptsInfo, rollbackPrompts, updatePrompts } from "./prompts";
+import { diffOverrides, ensureGit, exportKernel, MIN_GIT, promptsInfo, rollbackPrompts, updatePrompts } from "./prompts";
 import { runRalphWorkflow } from "./ralph";
 import { updateSelf } from "./release";
 import { runPlaywright } from "./runtime";
@@ -40,7 +40,7 @@ export function formatHelp(version = VERSION): string {
   ultracode doctor        Check setup
   ultracode uninstall     Remove UltraCode
   ultracode ralph         Run Ralph loop
-  ultracode prompts       Manage the prompt pack (status|update|rollback|diff)
+  ultracode prompts       Manage the prompt pack (status|update|rollback|diff|export)
   ultracode version       Print version`;
 }
 
@@ -134,6 +134,16 @@ async function runPrompts(paths: Paths, args: string[], log: (msg: string) => vo
     log(`git: ${git ?? "not available"}`);
     return 0;
   }
+  if (action === "export") {
+    const target = args[1];
+    if (!target) {
+      error("Usage: ultracode prompts export <absolute-path>");
+      return 2;
+    }
+    const written = await exportKernel(paths, target);
+    log(`Wrote ${written}`);
+    return 0;
+  }
   if (action === "diff") {
     const entries = await diffOverrides(paths);
     if (entries.length === 0) {
@@ -156,7 +166,7 @@ async function runPrompts(paths: Paths, args: string[], log: (msg: string) => vo
     log(`Prompt pack ${change.to} applied. Kernel changes apply to the next message; agent bodies apply to new sessions.`);
     return 0;
   }
-  error(`Unknown prompts action: ${action}. Use status, update, rollback, or diff.`);
+  error(`Unknown prompts action: ${action}. Use status, update, rollback, diff, or export.`);
   return 2;
 }
 
