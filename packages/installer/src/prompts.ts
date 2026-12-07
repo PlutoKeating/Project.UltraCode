@@ -287,8 +287,11 @@ export async function rollbackPrompts(paths: Paths): Promise<PromptsChange> {
   const state = await readState(paths);
   if (!state?.previous) throw new Error("No previous prompt version is recorded.");
   if (!(await remoteTagExists(state.previous))) throw new Error(`Previous tag ${state.previous} no longer exists remotely.`);
-  await checkoutTag(paths, state.previous);
-  await verifyPack(paths);
+  const fetched = await git(["fetch", "--depth", "1", "origin", "tag", state.previous], { cwd: promptsDir(paths) });
+  if (fetched.code !== 0) throw new Error(`Could not fetch ${state.previous}: ${fetched.stderr.trim()}`);
+  await verifyPack(paths, state.previous);
+  const checked = await git(["checkout", "--detach", state.previous], { cwd: promptsDir(paths) });
+  if (checked.code !== 0) throw new Error(`Could not check out ${state.previous}: ${checked.stderr.trim()}`);
   await writeState(paths, { current: state.previous, previous: state.current });
   return { changed: true, from: state.current, to: state.previous, summary: `Rolled back to ${state.previous}.` };
 }
