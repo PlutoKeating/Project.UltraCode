@@ -27,6 +27,7 @@ describe("declarative upstream baseline", () => {
       tag: "v7.0.2",
       tarballUrl: "https://codeload.github.com/obra/superpowers/tar.gz/refs/tags/v7.0.2",
       sha256: "a0bd5d862537ae2caa9a7b5546b7e597eeabda1b9ca8aa67abbbc967c9f2005e",
+      commit: "22f0b463e7a5e579904dd6211a520321035526f7",
     });
     expect(baseline.playwrightMcp).toEqual({
       npmPackage: "@playwright/mcp",
@@ -50,6 +51,7 @@ describe("declarative upstream baseline", () => {
     expect(runtimeMod.PLAYWRIGHT_VERSION).toBe(baseline.playwrightMcp.version);
     expect(runtimeMod.RALPH_COMMIT).toBe(baseline.ralph.commit);
     expect(runtimeMod.SUPERPOWERS_TAG).toBe(baseline.superpowers.tag);
+    expect(runtimeMod.SUPERPOWERS_COMMIT).toBe(baseline.superpowers.commit);
     expect(componentsMod.PLAYWRIGHT_MCP_SPEC).toBe(`${baseline.playwrightMcp.npmPackage}@${baseline.playwrightMcp.version}`);
 
     const runtimeSrc = await readFile(join(installerRoot, "src", "runtime.ts"), "utf8");
@@ -60,6 +62,9 @@ describe("declarative upstream baseline", () => {
     expect(runtimeSrc).not.toContain('"0.0.86"');
     expect(runtimeSrc).not.toContain('"v7.0.2"');
     expect(runtimeSrc).not.toContain('"7559f267b227d74d82776048697615536c2a6b2a"');
+    expect(runtimeSrc).not.toContain('"22f0b463e7a5e579904dd6211a520321035526f7"');
+    expect(runtimeSrc).not.toContain("downloadVerified");
+    expect(runtimeSrc).not.toContain("extractTar");
 
     expect(componentsSrc).toContain("upstream-baseline.json");
     expect(componentsSrc).not.toContain("0.0.86");
