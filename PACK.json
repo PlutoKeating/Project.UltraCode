@@ -1,0 +1,49 @@
+{
+  "name": "ultracode-prompts",
+  "version": "1.0.0",
+  "minRuntime": "1.4.0",
+  "requiredTools": [
+    "ultracode_model",
+    "ultracode_checkpoint",
+    "ultracode_task_graph",
+    "question",
+    "subagent",
+    "tools.opencode.worktree_create"
+  ],
+  "placeholders": {
+    "{{OPENCODE_CONFIG_DIR}}": "OpenCode 配置目录的绝对路径，安装时替换",
+    "ultracode_playwright_*": "托管浏览器工具前缀，安装时由现有代码替换为实际浏览器名前缀（visual-evaluator 中保留字面量）",
+    "{{CURRENT_AGENT}}": "运行时填充，当前 agent 名",
+    "{{DEEP}}": "运行时填充，推荐模型档位",
+    "{{CODING}}": "运行时填充，推荐模型档位",
+    "{{FAST}}": "运行时填充，推荐模型档位",
+    "{{VISUAL}}": "运行时填充，推荐模型档位",
+    "{{OBJECTIVE}}": "运行时填充，目标文本",
+    "{{MILESTONE}}": "运行时填充，里程碑文本",
+    "{{MAX_ROUNDS}}": "运行时填充，最大续跑轮数",
+    "{{DIRECTION_DIRECTIVE}}": "运行时填充，方向模式指令",
+    "{{BLOCKERS}}": "运行时填充，每行一项 - 开头的阻塞项",
+    "{{TARGET}}": "运行时填充，/review 的范围描述",
+    "{{CONFIG_FILE}}": "运行时填充，opencode 配置文件路径",
+    "{{MAPPING_LINES}}": "运行时填充，角色与模型的映射行",
+    "{{iteration}}": "Ralph 迭代模板，运行时填充（沿用现有占位符，不改名）",
+    "{{max_iterations}}": "Ralph 迭代模板，运行时填充",
+    "{{prompt}}": "Ralph 迭代模板，运行时填充",
+    "{{tasks}}": "Ralph 迭代模板，运行时填充",
+    "{{context}}": "Ralph 迭代模板，运行时填充",
+    "{{task_promise}}": "Ralph 迭代模板，运行时填充",
+    "{{completion_promise}}": "Ralph 迭代模板，运行时填充"
+  },
+  "optional": {
+    "context-budget": false
+  },
+  "exclude": [
+    "docs",
+    "reports",
+    "research_notes",
+    "assets",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ]
+}
