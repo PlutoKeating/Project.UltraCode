@@ -222,7 +222,7 @@ git 2.34。原因：`--filter=blob:none` 与稀疏克隆需要较新的 git；2.
 - 内置 `explore`、`general` 的覆盖是否按同 ID 生效。
 - `ci.yml` 的 push 触发是否包含 tag；若包含，给它加 `branches` 过滤。
 - `make_latest` 参数在当前 GitHub API 中的行为。
-- OpenCode 2.4.3 是否能关闭 Code Mode 说明、skill 指引与环境块。这会影响「完全不用 OpenCode 系统提示词」的边界。
+- OpenCode 2.4.5 是否能关闭 Code Mode 说明、skill 指引与环境块。这会影响「完全不用 OpenCode 系统提示词」的边界。
 - `minRuntime` 的版本号（暂定 1.4.0）。
 
 ## 17. 决策记录

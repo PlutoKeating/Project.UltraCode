@@ -18,9 +18,9 @@ describe("declarative upstream baseline", () => {
     expect(baseline.opencode).toEqual({
       repo: "anomalyco/opencode",
       minSupported: "2.3.2",
-      verifiedRelease: "2.4.3",
+      verifiedRelease: "2.4.5",
       pluginSdkPackage: "@opencode/plugin",
-      pluginSdkVersion: "2.4.3",
+      pluginSdkVersion: "2.4.5",
     });
     expect(baseline.superpowers).toEqual({
       repo: "obra/superpowers",

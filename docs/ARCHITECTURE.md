@@ -35,7 +35,7 @@ UltraCode 在 `<config>/ultracode/conversation/` 安装单一多触点插件包�
   - 注册 `ctx.agent.transform`（确保原生 `build`/`plan` 保持 `hidden: true`，并在从只读 `UltraPlan` 切回 `UltraBuild` 时自动注入 `<system-update>` 解除只读限制）、`permission.evaluate`（`permissions` 为 `auto` 时放行 `ask`，显式 `deny` 始终生效）、`ultracode_model`、`ultracode_checkpoint`、`ultracode_task_graph`、`question` 工具挂起感知钩子（回答后自动恢复续跑、取消时暂停等待用户回复且用户 `prompt` 绝不误删活动 `/goal`）、中断/重启状态转 `paused` 以及压缩后 `<ultracode_goal_anchor>` 自动重注（最多 `60` 轮续跑、连续 `3` 次停滞或相同门禁阻塞自动熔断暂停）。
 - **TUI 入口（`tui.tsx`，ID `ultracode-conversation-ui`）**：
   - 在命令面板（`UltraCode` 分组）注册双开关及目标 `Pause / Resume Goal`、`Clear Goal` 动作，并在底部状态栏实时反映当前会话 Goal 轮次与状态。
-- **GUI 入口（`gui-experimental.cjs`，由 `packages/plugin-gui/` 基于 `@opencode/plugin@2.4.3` 与 Vite 预编译为单文件 CJS 并内嵌至二进制）**：
+- **GUI 入口（`gui-experimental.cjs`，由 `packages/plugin-gui/` 基于 `@opencode/plugin@2.4.5` 与 Vite 预编译为单文件 CJS 并内嵌至二进制）**：
   - 在 OpenCode Desktop 界面提供输入框上方的 **UltraCode** `ComposerPill`（两行一键切换开关，且当当前会话存在活动/已暂停/已完成 Goal 或里程碑时动态展示轮次徽标、目标摘要及一键 **暂停 / 继续 / 清除** 动作）、独立的 **Settings → UltraCode** 页面（`SettingsLayout` + 双 `Switch`）以及命令面板动作，支持联合国 6 种官方语言（`en` / `zh` / `ar` / `fr` / `ru` / `es`）。
 
 模式状态原子持久化至 `$ULTRACODE_HOME/permissions.mode` 与 `$ULTRACODE_HOME/direction.mode`（Linux/macOS 默认 `~/.local/share/ultracode`，Windows 默认 `%LOCALAPPDATA%\ultracode`）。
