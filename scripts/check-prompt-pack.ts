@@ -106,6 +106,15 @@ export async function checkPromptPack(): Promise<string[]> {
     }
   }
 
+  const plugin = (await import("../packages/config/opencode/conversation/prompts-embedded.js")) as {
+    embeddedPack: Record<string, string>;
+  };
+  for (const file of packFiles) {
+    if (plugin.embeddedPack[file] !== undefined && plugin.embeddedPack[file] !== (await text(join(packRoot, file)))) {
+      issues.push(`Plugin embedded copy ${file} is stale; run scripts/generate-prompt-assets.ts`);
+    }
+  }
+
   const inventory = await text(inventoryPath);
   const ids = [...inventory.matchAll(/^\|\s*(P\d{2})\s*\|/gm)].map((match) => match[1]!);
   const unique = new Set(ids);
