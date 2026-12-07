@@ -643,6 +643,7 @@ export async function runLiveHostCanary(options: LiveCanaryOptions = {}): Promis
     });
     if (options.skipRuntimeDownload) {
       isolatedEnv.ULTRACODE_SKIP_RUNTIME = "1";
+      isolatedEnv.ULTRACODE_SKIP_PROMPTS = "1";
     }
 
     const applyRes = await run(installedBin, ["apply"], { cwd: hostSandbox, env: isolatedEnv });

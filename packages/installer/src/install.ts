@@ -13,7 +13,7 @@ import { hasRoleModelOverrides } from "./model-onboarding";
 import { browserReady, runtimeEntries, installRuntime } from "./runtime";
 import { ensureGit, ensurePrompts, MIN_GIT, promptsInfo } from "./prompts";
 
-export const VERSION = process.env.ULTRACODE_RELEASE_VERSION || "1.3.0";
+export const VERSION = process.env.ULTRACODE_RELEASE_VERSION || "1.4.0";
 
 export interface ApplyReport {
   added: string[];
