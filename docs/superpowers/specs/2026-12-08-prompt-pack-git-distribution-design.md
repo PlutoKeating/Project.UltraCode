@@ -262,6 +262,7 @@ git 2.34。原因：`--filter=blob:none` 与稀疏克隆需要较新的 git；2.
 | git 预检 | `scripts/install.sh` 的 `ensure_git`、`scripts/install.ps1` 的 `Ensure-Git` |
 | 上游固定 commit | `packages/installer/src/runtime.ts` 的 `clonePinned` |
 | 一致性检查 | `scripts/check-prompt-pack.ts`，已接入 `ci.yml` |
+| 外部入口导出 | `ultracode prompts export <path>` 写出当前内核，供 `~/.claude/CLAUDE.md` 等切换 |
 
 ### 18.3 验收证据
 
