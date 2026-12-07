@@ -147,3 +147,20 @@ git -C ~/Project.UltraCode subtree add --prefix prompts ~/Project.Projects feat/
 - 检查点 B：P5 完成后，确认 apply 的新数据源行为。
 - 检查点 C：P7 完成后，确认入口的交互。
 - 检查点 D：P10 发布前，确认授权与 tag 名。
+
+## 实施结果（2026-12-08）
+
+P1–P9 已完成，P10 的本地验证已完成：
+
+- P1：`Project.Projects-layout` worktree，提交 `839ecc5`。
+- P2：subtree 合入 `prompts/`，`diff -r` 为空。
+- P3：`install.sh` 的 `ensure_git`、`install.ps1` 的 `Ensure-Git`；Linux 三场景用隔离 PATH 验证。
+- P4–P7：`prompts.ts`、物化、插件模板读取、三个入口。
+- P8：`runtime.ts` 改为 pinned `git fetch`；superpowers commit `22f0b46`，ralph commit `7559f26`。
+- P9：`scripts/check-prompt-pack.ts` 接入 CI。
+- 验证：`bun test` 73 通过；`check` 通过；提示词包检查通过。
+
+未执行或待授权：
+
+- 真实 OpenCode 会话的作用时机（仓库禁止真实模型调用）。
+- 推送分支、打 `prompts-v1.0.0` tag、删除家目录入口、切换外部工具入口。

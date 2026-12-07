@@ -238,3 +238,39 @@ git 2.34。原因：`--filter=blob:none` 与稀疏克隆需要较新的 git；2.
 | 工具返回与错误信息留在代码 | 它们与校验逻辑一一对应，测试依赖精确文本 |
 | `prompts-v` tag 前缀 | 与二进制的 `vX.Y.Z` 区分，避免误触 |
 | 不签名 | 用户决定（决定 1） |
+
+## 18. 实施记录（2026-12-08）
+
+### 18.1 与设计的偏离及理由
+
+| 设计 | 实施 | 理由 |
+|---|---|---|
+| 内核 `instructions` 指向 `prompts-src/prompts/kernel/AGENTS.md` | 指向 `OPENCODE_CONFIG_DIR/ultracode/kernel/AGENTS.md`，由 `apply()` 从覆盖层 > prompts-src > 内嵌副本物化 | 离线首装时 prompts-src 可能不存在；物化后内核与角色正文走同一套哈希、备份、冲突检测，覆盖层也能作用于内核 |
+| 模板由插件每次读取 prompts-src | 已实现；同时把整包写入 `ultracode/prompts-embedded.json`，插件内置 `prompts-embedded.js` 作为最后兜底 | 读取失败时不会退化成空提示词，测试与离线环境行为一致 |
+| 向前校验用 `merge-base --is-ancestor` | 首次需要时执行 `git fetch --unshallow --filter=tree:0 origin`，再校验 | 稀疏浅克隆的 graft 历史无法完成祖先判断；只补提交图，不下载历史 blob |
+| 上游 runtime 声明只用 repo + commit | baseline 保留 `tarballUrl`、`sha256` 供 `check-upstreams` 报告，新增 `commit` 字段供 runtime 使用 | 不破坏上游漂移检测的报告能力；下载代码已删除 |
+
+### 18.2 实现落点
+
+| 能力 | 位置 |
+|---|---|
+| 规范包运行时 | `packages/installer/src/prompts.ts` |
+| 物化映射与占位符 | `packages/installer/src/assets.ts`、`src/managed.ts` |
+| 生成内嵌资产 | `scripts/generate-prompt-assets.ts` → `src/prompt-assets.generated.ts`、`conversation/prompts-embedded.js` |
+| 插件模板读取 | `packages/config/opencode/conversation/prompts.js`，`server.js`、`goal-gate.js` 调用 |
+| 入口 | `/ultracode-prompts`、TUI 三条命令、GUI `SettingsPage` 的提示词行、RPC `promptsStatus|Update|Rollback|Diff` |
+| git 预检 | `scripts/install.sh` 的 `ensure_git`、`scripts/install.ps1` 的 `Ensure-Git` |
+| 上游固定 commit | `packages/installer/src/runtime.ts` 的 `clonePinned` |
+| 一致性检查 | `scripts/check-prompt-pack.ts`，已接入 `ci.yml` |
+
+### 18.3 验收证据
+
+| 项 | 结果 |
+|---|---|
+| `bun test`（installer） | 73 通过，0 失败（含新增 `prompts.test.ts` 的 clone/update/拒绝非向前/rollback/overrides） |
+| `bun run --cwd packages/installer check` | 通过 |
+| `bun run scripts/check-prompt-pack.ts` | 通过 |
+| `prompts/` 与 `docs/prompt-pack/texts/` 逐文件 | 一致（检查脚本） |
+| git 缺失时 `ensure_git` | 本机用隔离 PATH 验证：打印安装命令、安装后复检、失败时退出并给出手动命令 |
+| Windows `install.ps1` 语法 | 本机无 PowerShell，交由 CI 的 Windows job 解析 |
+| 作用时机（第 11 节） | 未做真实模型调用；`repo AGENTS.md` 禁止真实模型调用。模板读取与锚点注入已由 `conversation.test.ts` 覆盖 |
