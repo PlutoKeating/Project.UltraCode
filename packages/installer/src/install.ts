@@ -60,14 +60,7 @@ export async function apply(paths: Paths, options: { runtime?: boolean } = {}): 
 
   for (const asset of packAssets) {
     const target = join(paths.config, asset.target);
-    const template = asset.content.replaceAll("ultracode_playwright_*", browser + "_*");
-    const content = asset.target.endsWith("visual-evaluator.md")
-      ? template.replace(
-          "~/.config/opencode/ultracode/templates/UI_RUBRIC.md",
-          join(paths.config, "ultracode", "templates", "UI_RUBRIC.md"),
-        )
-      : template;
-    const nextHash = sha256(content);
+    const nextHash = sha256(asset.content);
     const current = (await exists(target)) ? await readText(target) : null;
     const currentHash = current === null ? null : sha256(current);
     const previousHash = previous?.files[asset.target];
@@ -82,10 +75,19 @@ export async function apply(paths: Paths, options: { runtime?: boolean } = {}): 
     }
     if (currentHash !== nextHash) {
       await backup(target, join(paths.home, "backups"));
-      await atomicWrite(target, content, asset.executable ? 0o755 : 0o644);
+      await atomicWrite(target, asset.content, asset.executable ? 0o755 : 0o644);
     }
     if (asset.executable) await makeExecutable(target);
     hashes[asset.target] = nextHash;
+  }
+
+  const currentTargets = new Set(packAssets.map((asset) => asset.target));
+  for (const [targetName, hash] of Object.entries(previous?.files ?? {})) {
+    if (currentTargets.has(targetName)) continue;
+    const target = join(paths.config, targetName);
+    if (!(await exists(target))) continue;
+    if (sha256(await readText(target)) === hash) await rm(target);
+    else conflicts.push(`${targetName} (legacy, locally modified)`);
   }
 
   conflicts.push(...merged.conflicts.map((item) => `config:${item}`));
@@ -108,7 +110,7 @@ export async function uninstall(paths: Paths): Promise<string[]> {
   const preserved: string[] = [];
   const manifest = await readManifest(paths);
   if (manifest) {
-    for (const targetName of assetTargets()) {
+    for (const targetName of new Set([...assetTargets(), ...Object.keys(manifest.files)])) {
       const target = join(paths.config, targetName);
       if (!(await exists(target))) continue;
       const currentHash = sha256(await readText(target));

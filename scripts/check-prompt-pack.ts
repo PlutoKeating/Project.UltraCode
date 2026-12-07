@@ -68,14 +68,14 @@ export async function checkPromptPack(): Promise<string[]> {
 
   const runtimeFiles = (
     await Promise.all(runtimeRoots.map(async (dir) => (await walk(dir)).map((file) => join(dir, file))))
-  ).flat();
+  )
+    .flat()
+    .filter((file) => !file.endsWith("prompt-assets.generated.ts") && !file.endsWith("prompts-embedded.js"));
   const runtimeSource = (await Promise.all(runtimeFiles.map((file) => text(file)))).join("\n");
-  const runtimeCorpus =
-    runtimeSource +
-    "\n" +
-    (await Promise.all(packFiles.map((file) => text(join(packRoot, file))))).join("\n");
   for (const tool of manifest.requiredTools) {
-    if (!runtimeCorpus.includes(tool)) issues.push(`Required tool ${tool} is not referenced by the runtime or the pack`);
+    if (tool.startsWith("ultracode_") && !runtimeSource.includes(tool)) {
+      issues.push(`Required tool ${tool} is not defined by the runtime source`);
+    }
   }
 
   const placeholders = new Set<string>();

@@ -334,9 +334,11 @@ export async function ensurePrompts(paths: Paths): Promise<{ ok: boolean; messag
   try {
     const tag = await latestTag();
     await clonePrompts(paths, tag ?? undefined);
+    await verifyPack(paths);
     if (tag) await writeState(paths, { current: tag, previous: "" });
     return { ok: true, message: tag ? `Fetched ${tag}.` : "Fetched the default branch." };
   } catch (error) {
+    await rm(promptsDir(paths), { recursive: true, force: true });
     return { ok: false, message: (error as Error).message };
   }
 }
@@ -365,7 +367,12 @@ function compareVersions(have: string, want: string): number {
 async function readPackManifest(paths: Paths, ref?: string): Promise<{ minRuntime?: string; requiredTools?: string[] }> {
   if (ref) {
     const shown = await git(["show", `${ref}:prompts/PACK.json`], { cwd: promptsDir(paths) });
-    if (shown.code === 0) return JSON.parse(shown.stdout) as { minRuntime?: string; requiredTools?: string[] };
+    if (shown.code !== 0) throw new Error(`Could not read PACK.json from ${ref}: ${shown.stderr.trim()}`);
+    try {
+      return JSON.parse(shown.stdout) as { minRuntime?: string; requiredTools?: string[] };
+    } catch {
+      throw new Error(`PACK.json in ${ref} is not valid JSON.`);
+    }
   }
   const file = join(promptsDir(paths), "prompts", "PACK.json");
   if (await exists(file)) return JSON.parse(await readText(file)) as { minRuntime?: string; requiredTools?: string[] };

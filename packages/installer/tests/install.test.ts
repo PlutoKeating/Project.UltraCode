@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { apply, uninstall } from "../src/install";
+import { sha256 } from "../src/fs";
 import { resolvePaths, type Paths } from "../src/paths";
 
 let root = "";
@@ -162,6 +163,25 @@ test("preserves pre-existing byte-identical pack assets across repeated sync and
   for (const asset of packAssets) {
     expect(await readFile(join(paths.config, asset.target), "utf8")).toBe(asset.content);
   }
+});
+
+test("removes untouched legacy assets recorded in the manifest and preserves modified ones", async () => {
+  await apply(paths, { runtime: false });
+  const manifestPath = join(paths.home, "manifest.json");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  const legacy = join(paths.config, ".agents", "AGENTS.md");
+  const modified = join(paths.config, ".agents", "playbooks", "mine.md");
+  await mkdir(join(paths.config, ".agents", "playbooks"), { recursive: true });
+  await writeFile(legacy, "old rules\n");
+  await writeFile(modified, "old playbook\n");
+  manifest.files[".agents/AGENTS.md"] = sha256("old rules\n");
+  manifest.files[".agents/playbooks/mine.md"] = sha256("old playbook\n");
+  await writeFile(modified, "user edit\n");
+  await writeFile(manifestPath, JSON.stringify(manifest));
+  const report = await apply(paths, { runtime: false });
+  await expect(readFile(legacy)).rejects.toThrow();
+  expect(await readFile(modified, "utf8")).toBe("user edit\n");
+  expect(report.conflicts).toContain(".agents/playbooks/mine.md (legacy, locally modified)");
 });
 
 test("installs conversation package, rpc, settings, server, and tui entry points", async () => {
