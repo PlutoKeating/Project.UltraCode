@@ -48,6 +48,12 @@ test("CUDA, ROCm, Vulkan, and Metal require matching GPU allocation plus complet
   expect(inspectDevice(log("Vulkan1", 2, 1), 1)).toMatchObject({ device: "Vulkan1", integrated: true });
 });
 
+test("Adreno reports an OpenCL buffer on GPUOpenCL, while a CPU allocation remains ineligible", () => {
+  const opencl = log("GPUOpenCL", 2).replace("GPUOpenCL total", "OpenCL total");
+  expect(inspectDevice(opencl, 0)).toMatchObject({ device: "GPUOpenCL", integrated: true });
+  expect(inspectDevice(opencl.replace("OpenCL total", "CPU total"), 0).device).toBeUndefined();
+});
+
 test("unverified, software and CPU paths never pass for GPU, explicit CPU requires --no-gpu", () => {
   const cpu = `whisper_init_with_params_no_state: use gpu = 0
 whisper_model_load: CPU total size = 75.44 MB

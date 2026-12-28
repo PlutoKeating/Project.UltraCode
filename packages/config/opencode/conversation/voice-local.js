@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer"
 import { execFile, spawn } from "node:child_process"
 import { stat } from "node:fs/promises"
 import { homedir } from "node:os"
-import { basename, dirname, isAbsolute, join } from "node:path"
+import { basename, dirname, isAbsolute, join, relative } from "node:path"
 import { deviceEnvironment, inspectDevice } from "./voice-devices.js"
 
 export function localEnvironment(source) {
@@ -24,7 +24,7 @@ function output(command, args, env, signal) {
 }
 
 let lastProbe
-async function devices(signal) {
+export async function devices(signal) {
   if (lastProbe && Date.now() - lastProbe.time < 30000) return lastProbe.env
   const env = localEnvironment(process.env)
   if (process.platform === "darwin") return env // Metal is enumerated directly by ggml.
@@ -42,6 +42,11 @@ const validModel = (path) => typeof path === "string" && isAbsolute(path) && /\.
 
 export function validLocal(config) {
   return validBinary(config.binary) && validModel(config.file)
+}
+
+export async function compatibleEngine(binary, signal) {
+  const help = await output(binary, ["--help"], localEnvironment(process.env), signal)
+  return ["--device", "--no-gpu", "--output-json", "--ov-e-device"].every((flag) => help.includes(flag))
 }
 
 function expand(value) {
@@ -77,8 +82,7 @@ export async function configureLocal(ctx, current) {
     ],
   })
   if (!policy) return
-  const help = await output(binary, ["--help"], localEnvironment(process.env))
-  if (!["--device", "--no-gpu", "--output-json", "--ov-e-device"].every((flag) => help.includes(flag))) {
+  if (!await compatibleEngine(binary)) {
     return dialog.alert({ title: "Incompatible whisper-cli", message: "Use whisper.cpp 1.9.6 or a compatible GPU build." })
   }
   return { kind: "local", binary, file, allowCPU: policy === "fallback" }
@@ -104,9 +108,12 @@ function transcript(output) {
 // the decoder and weight buffer on the selected device are verified.
 function openWorker(config, signal, index, launch, env, discover) {
   const device = index === null ? ["--no-gpu"] : ["--device", String(index), "-oved", "GPU"]
+  const cwd = dirname(config.binary)
+  // Keep the managed model argument ASCII even with a non-ASCII Windows profile.
+  const file = config.managed ? relative(cwd, config.file) : config.file
   const child = launch(config.binary, [
-    ...device, "-m", config.file, "-l", "auto", "-nt", "-oj", "-of", "-", "-f", "-",
-  ], { env, cwd: dirname(config.binary), windowsHide: true, stdio: ["pipe", "pipe", "pipe"] })
+    ...device, "-m", file, "-l", "auto", "-nt", "-oj", "-of", "-", "-f", "-",
+  ], { env, cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] })
   const ready = Promise.withResolvers()
   const exit = Promise.withResolvers()
   let log = ""

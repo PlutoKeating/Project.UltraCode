@@ -59,7 +59,9 @@ export function inspectDevice(log, index) {
   const vk = vulkan.find((adapter) => used === "Vulkan" + adapter.ordinal)
   if (vk && software.test(vk.name)) return result
   const allocated = Array.from(log.matchAll(/^whisper_model_load:\s+(\S+) total size\s*=\s*([\d.]+) MB/gm))
-  if (!allocated.some(([, buffer, size]) => (buffer === used || buffer.startsWith(used + "_")) && Number(size) > 0)) {
+  // The Adreno OpenCL device and its weight buffer have different ggml names.
+  const backend = used === "GPUOpenCL" ? "OpenCL" : used
+  if (!allocated.some(([, buffer, size]) => (buffer === backend || buffer.startsWith(backend + "_")) && Number(size) > 0)) {
     return result
   }
   result.integrated = found[2] === "2" || !!vk?.integrated

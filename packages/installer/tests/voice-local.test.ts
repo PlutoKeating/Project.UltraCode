@@ -46,14 +46,17 @@ whisper_backend_init_gpu: using Vulkan${index} backend
 `;
 }
 
-function harness(logs: string[], code = 0, response = JSON.stringify({ transcription: [{ text: "前半" }, { text: "后半" }] })) {
+function harness(logs: string[], code = 0, response = JSON.stringify({ transcription: [{ text: "前半" }, { text: "后半" }] }),
+  config: typeof configuration & { managed?: boolean } = configuration) {
   const abort = new AbortController();
   const devices: string[] = [];
   const calls: Array<{ args: string[]; process: any; data: string; killed: boolean }> = [];
   const spawn = (command: string, args: string[], options: any) => {
-    expect(command).toBe(configuration.binary);
+    expect(command).toBe(config.binary);
     expect(options.shell).not.toBe(true);
-    expect(args.includes(configuration.file)).toBe(true);
+    const model = args[args.indexOf("-m") + 1]!;
+    expect(resolve(options.cwd, model)).toBe(config.file);
+    if (!config.managed) expect(model).toBe(config.file);
     expect(args.includes("auto")).toBe(true);
     expect(args.slice(-2)).toEqual(["-f", "-"]);
     const stream = Object.assign(new EventEmitter(), {
@@ -76,10 +79,20 @@ function harness(logs: string[], code = 0, response = JSON.stringify({ transcrip
     });
     return stream;
   };
-  const run = (allowCPU = false) => prepareLocal({ ...configuration, allowCPU }, abort.signal,
+  const run = (allowCPU = false) => prepareLocal({ ...config, allowCPU }, abort.signal,
     (device: string) => devices.push(device), { spawn, env: {} });
   return { calls, abort, devices, run };
 }
+
+test("managed model arguments stay ASCII even under a non-ASCII home directory", async () => {
+  const root = resolve("模拟 用户", "runtime", "voice");
+  const h = harness([gpu(0) + ready], 0, undefined, {
+    ...configuration, managed: true, binary: join(root, "engine", "whisper-cli"), file: join(root, "model.bin"),
+  });
+  const send = await h.run();
+  expect(h.calls[0]?.args).toContain(join("..", "model.bin"));
+  expect(await send(wav)).toBe("前半后半");
+});
 
 test("local engine runs without provider credentials or unrequested device mask changes", () => {
   const env = localEnvironment({ PATH: "local", CUDA_VISIBLE_DEVICES: "2", OPENCODE_PASSWORD: "dummy", SECRET: "dummy", LD_PRELOAD: "unwanted" });
