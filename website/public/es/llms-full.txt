@@ -89,14 +89,18 @@ Si la ruta es incorrecta, la abriste en otro sitio: sal y vuelve a abrirla en el
 
 ## Mantén pulsada la barra espaciadora para dictar
 
-UltraCode 1.6.0 permite el dictado continuo de mensajes y respuestas de texto libre en la terminal de OpenCode 2.6.7. Si usas una versión anterior, ejecuta `ultracode upgrade` y reinicia el cliente. La primera vez, mantén pulsada la barra espaciadora y suéltala, o escribe `/voice`. Elige el destino del audio y el modelo que quieras usar. UltraCode recuerda ambas opciones.
+En la terminal, coloca el cursor en un mensaje o en una respuesta de texto libre. **Mantén pulsada la barra espaciadora y suéltala.** La primera vez se abre el menú de configuración. UltraCode recuerda tu elección.
 
-- Con **On this device**, el audio se queda en tu equipo. Whisper transcribe por segmentos y ajusta la frase en curso mientras hablas. Prepara una versión de `whisper-cli` con soporte para GPU (whisper.cpp 1.9.6 o compatible) y un modelo GGML multilingüe en formato `.bin`. La opción predeterminada **GPU only** prueba primero la tarjeta gráfica dedicada y luego la integrada. Solo **GPU first** permite usar la CPU como último recurso.
-- Con **Through OpenCode**, elige un modelo de transcripción o de chat con entrada de audio que ya tengas habilitado. Mientras mantienes pulsada la barra espaciadora, el audio se envía por segmentos a tu servidor de OpenCode y al proveedor elegido. Cada solicitud puede generar un cargo.
+- Con **On this device (recommended)**, el audio se queda en tu equipo. UltraCode detecta el hardware, descarga y verifica el motor adecuado y el modelo multilingüe Whisper Turbo (unos 547 MiB para el modelo) y comprueba que el modelo se carga correctamente. Si pulsas `Esc` o se corta la conexión durante la configuración inicial, mantén pulsada la barra espaciadora y vuelve a elegir esta opción para reanudar la descarga.
+- Con **Existing cloud service**, elige uno de los modelos habilitados en OpenCode. Da preferencia a la categoría **Transcription**. Si necesitas iniciar sesión, usa `/connect` y luego `/voice`. Mientras mantienes pulsada la barra, tu servidor de OpenCode y el proveedor elegido reciben el audio por segmentos. Cada solicitud puede generar un cargo.
 
-Mantén pulsada la barra espaciadora y espera a ver **Listening** o **REC** para hablar. El texto aparece en el cursor mientras hablas, sin límite de tiempo fijo. Suéltala para terminar el último segmento. Pulsa `Esc` para detener el dictado y conservar el texto visible. Revísalo y pulsa `Enter` para enviarlo. Un toque breve inserta un espacio. Usa `/voice` para cambiar la configuración o elige **Off** para desactivar el dictado.
+Cuando todo esté listo, mantén pulsada la barra espaciadora de nuevo y espera a ver **Listening** o **REC** para hablar. El texto aparece en el cursor mientras hablas, sin límite de tiempo fijo. En modo local, Whisper ajusta la frase en curso. Suelta la barra para terminar el último segmento. Pulsa `Esc` para detener el dictado y conservar el texto visible. Revísalo y pulsa `Enter` para enviarlo. Un toque breve inserta un espacio.
 
-La terminal necesita repetición de teclas o eventos de teclado avanzados. La aplicación de escritorio sigue usando Hex.
+**La aceleración local** da prioridad a la tarjeta gráfica dedicada, luego a la integrada y, en último lugar, a la CPU. La configuración automática usa Vulkan en Windows y Linux x64, Metal en los Mac con chip de Apple e intenta usar OpenCL en Windows ARM64 con GPU Adreno. En los Mac con procesador Intel y en Linux ARM64, la versión instalada automáticamente solo usa la CPU.
+
+Usa `/voice` para cambiar de servicio o elige **Off** para desactivar el dictado. Si ya tienes `whisper-cli` y un modelo GGML multilingüe en formato `.bin`, elige **Custom local files**. Ahí puedes seleccionar **GPU only** para usar exclusivamente la GPU.
+
+Si usas una versión anterior, ejecuta `ultracode upgrade` y reinicia el cliente. La terminal necesita repetición de teclas o eventos de teclado avanzados. La aplicación de escritorio sigue usando Hex.
 
 ---
 

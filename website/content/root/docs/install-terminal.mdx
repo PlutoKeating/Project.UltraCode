@@ -64,11 +64,15 @@ Installed? Continue with [Terminal mode without fear](/docs/tutorial-terminal/).
 
 ## Hold Space to dictate
 
-UltraCode 1.6.0 supports continuous dictation for prompts and free-text answers in the OpenCode 2.6.7 terminal. On older releases, run `ultracode upgrade` and restart the terminal client. On first use, hold and release Space or run `/voice`. Choose where audio goes and which model to use. UltraCode remembers both settings.
+In the terminal, put the cursor in a prompt or a free-text answer. **Hold Space, then release it.** The first hold opens setup. UltraCode remembers your choice.
 
-- **On this device** keeps audio local. Whisper transcribes in segments and revises the current sentence as you speak. You need a GPU build of `whisper-cli` (whisper.cpp 1.9.6 or compatible) and a multilingual GGML `.bin` model. **GPU only** (default) tries dedicated graphics before integrated graphics. Choose **GPU first** to allow the CPU as a last resort.
-- **Through OpenCode** uses an enabled transcription or audio chat model you select. While you hold Space, audio goes to your OpenCode server and the selected provider in segments. Each request may incur a charge.
+- **On this device (recommended)** keeps audio local. UltraCode detects your hardware, downloads and verifies the engine and multilingual Whisper Turbo model (about 547 MiB for the model), then checks that the model loads on your device. If you press `Esc` or lose your connection during initial setup, hold Space and select this option again to resume the download.
+- **Existing cloud service** lets you choose an enabled OpenCode model. Prefer a model under **Transcription**. If you need to sign in, use `/connect`, then `/voice`. While you hold Space, your OpenCode server and provider receive audio in segments. Each request may incur a charge.
 
-Hold Space and wait for **Listening** or **REC** before speaking. Text appears at the cursor as you speak, with no fixed time limit. Release to finish the last segment. Press `Esc` to stop and keep the text already visible. Review it and press `Enter` to send. A tap types a space. Use `/voice` to change settings or select **Off**.
+Once setup finishes, hold Space again. Start speaking when **Listening** or **REC** appears. Text appears at the cursor as you speak, with no fixed time limit. In local mode, Whisper revises the current sentence as you go. Release to finish the last segment. Press `Esc` to stop and keep the text already visible. Review it and press `Enter` to send. A tap types a space.
 
-Your terminal needs key repeat or enhanced keyboard events. Desktop continues to use Hex.
+**Local acceleration** tries a dedicated GPU first, then integrated graphics, then the CPU. Automatic setup uses Vulkan on x64 Windows and Linux, Metal on Apple silicon, and tries OpenCL on Windows ARM64 with Adreno graphics. The automatic builds for Intel Macs and ARM64 Linux use the CPU only.
+
+Use `/voice` to switch services or select **Off**. To supply your own `whisper-cli` and multilingual GGML `.bin` model, choose **Custom local files**. Select **GPU only** there to prevent CPU fallback.
+
+If you have an older version, run `ultracode upgrade` and restart the client. Your terminal needs key repeat or enhanced keyboard events. Desktop continues to use Hex.

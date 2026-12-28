@@ -40,7 +40,7 @@ ultracode doctor
 ## 3. 选择你喜欢的使用方式
 
 - **终端（TUI）**：在项目目录直接运行 `ultracode`（所有 `opencode` 参数与子命令均原样支持）。
-  - 支持[按住空格听写](VOICE.md)。首次松开后选择本机 GPU 版 `whisper-cli` 和多语模型文件，或选择 OpenCode 已启用的音频模型。按住说话，文字会逐段出现在光标处，没有固定总时长。松手补尾，Esc 停止并保留已显示文字，Enter 发送。OpenCode 模式按住时就会分段发送音频，可能按段计费。用 `/voice` 调整设置。
+  - 支持[按住空格听写](VOICE.md)。第一次长按空格再松开，选 **本地语音识别（推荐）**，自动准备引擎和支持中文的 Whisper Turbo 模型（约 547 MiB），优先 GPU。也可选 **使用已有云端服务**，再选择已启用的 OpenCode 转写模型。按住说话，文字会逐段出现在光标处，没有固定总时长。松手补尾，Esc 停止并保留已显示文字，Enter 发送。OpenCode 模式按住时就会分段发送音频，可能按段计费。用 `/voice` 调整设置。
 - **桌面客户端（Desktop）**：运行 `ultracode desktop` 直接打开官方桌面端（若尚未安装，会自动下载并打开当前系统的官方安装包）。
 - **网页端与手机端（Web & Mobile）**：运行 `ultracode pair`（远程穿透用 `ultracode pair --remote`），浏览器打开链接或用手机扫码即可接入。
 
