@@ -113,7 +113,8 @@ export function validGuiManifest(text: string, contract: "1.21" | "1.22"): boole
     return false;
   }
   const capability = contract === "1.21" ? "server-write" : "server-rpc";
-  return data.id === "ultracode" && data.entry === "init.js" && data.contract === contract &&
+  return data.id === "ultracode" && data.name === "UltraCode" && typeof data.version === "string" &&
+    data.version.trim() !== "" && data.entry === "init.js" && data.contract === contract &&
     Array.isArray(data.capabilities) && data.capabilities.length === 1 && data.capabilities[0] === capability;
 }
 

@@ -134,3 +134,19 @@ test("desktop ignores stale responses, other servers and outdated actions", asyn
   events.Fire({ serverId: "new", directory: "/new", data: initial });
   expect(show().label).not.toContain("3/60");
 });
+
+test("a late SSE event from another directory cannot suppress the current RPC snapshot", async () => {
+  const { show, events, services, route } = await setup();
+  let finish!: (value: any) => void;
+  const response = new Promise((resolve) => { finish = resolve; });
+  const request = services.Server.RpcAsync;
+  services.Server.RpcAsync = async (...args) => args[1] === "getState" ? response : request(...args);
+  route.directory = "/other";
+  services.Sessions.RoutedChanged.Fire(route);
+  events.Fire({ serverId: "local", data: { ...initial, goals: {}, eventLocation: { directory: "/work" } } });
+  finish({ ok: true, json: { output: initial } });
+  await settle();
+  expect(show().label).toContain("3/60");
+  events.Fire({ serverId: "local", data: { ...initial, goals: {}, eventLocation: { directory: "/other" } } });
+  expect(show().label).not.toContain("3/60");
+});

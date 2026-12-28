@@ -487,7 +487,7 @@ async function resolveExecutablePath(binary: string): Promise<string> {
 /** Remote hosts must receive the files, not just an active server-side plugin. */
 export function guiCanaryIssues(
   gui: { data?: { files?: { path: string; content: string }[] } },
-  rpc: { output?: { direction?: string; permissions?: string; goals?: object; checkpoints?: object } },
+  rpc: { output?: { version?: string; direction?: string; permissions?: string; goals?: object; checkpoints?: object } },
 ): string[] {
   const files = new Map(gui.data?.files?.map((file) => [file.path, file.content]));
   const issues: string[] = [];
@@ -512,7 +512,8 @@ export function guiCanaryIssues(
   const state = rpc.output;
   const mode = (value?: string) => value === "auto" || value === "manual";
   const record = (value: unknown) => !!value && typeof value === "object" && !Array.isArray(value);
-  if (!mode(state?.direction) || !mode(state?.permissions) || !record(state?.goals) || !record(state?.checkpoints)) {
+  if (typeof state?.version !== "string" || !state.version.trim() || !mode(state.direction) ||
+      !mode(state.permissions) || !record(state.goals) || !record(state.checkpoints)) {
     issues.push("invalid ultracode.getState");
   }
   return issues;

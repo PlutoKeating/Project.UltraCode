@@ -116,7 +116,8 @@ module.exports = plugin.defineWindow((ctx) => {
   })
   server.OnEvent("rpc.ultracode.changed").Connect((event) => {
     if (!current() || offline || (event.serverId && event.serverId !== serverId)) return
-    if (event.directory && directory && event.directory !== directory) return
+    const from = event.directory || event.data?.eventLocation?.directory
+    if (from && directory && from !== directory) return
     const data = event.data?.data ?? event.data
     if (data?.goals && data?.checkpoints) receive(data)
   })
