@@ -150,3 +150,55 @@ test("a late SSE event from another directory cannot suppress the current RPC sn
   events.Fire({ serverId: "local", data: { ...initial, goals: {}, eventLocation: { directory: "/other" } } });
   expect(show().label).not.toContain("3/60");
 });
+
+test("another directory changing a shared mode refreshes only the current directory's snapshot", async () => {
+  const { calls, services, events, show, settings } = await setup();
+  const rpc = services.Server.RpcAsync;
+  services.Server.RpcAsync = async (...args) => {
+    const reply = await rpc(...args);
+    return { ...reply, json: { output: { ...initial, permissions: "auto" } } };
+  };
+  const count = calls.length;
+  const foreign = { ...initial, goals: {}, eventLocation: { directory: "/other" } };
+  events.Fire({ serverId: "local", data: foreign });
+  await settle();
+  expect(calls.length).toBe(count);
+  events.Fire({ serverId: "local", data: { ...foreign, permissions: "auto" } });
+  await settle();
+  expect(calls.length).toBe(count + 1);
+  expect(calls.at(-1)).toMatchObject({ method: "getState", options: { directory: "/work" } });
+  expect(settings.render()[0].control.checked).toBe(true);
+  expect(show().label).toContain("3/60");
+  events.Fire({ serverId: "local", directory: "/other", data: { ...foreign, permissions: "manual" } });
+  await settle();
+  expect(settings.render()[0].control.checked).toBe(true);
+});
+
+test("foreign mode changes during initial load and during a refresh cannot leave a stale switch", async () => {
+  for (const initialLoad of [false, true]) {
+    const { services, settings, route, events } = await setup();
+    const first = Promise.withResolvers<any>();
+    let reads = 0;
+    const fire = (permissions: string) => events.Fire({
+      serverId: "local", directory: "/elsewhere", data: { ...initial, permissions },
+    });
+    const before = initialLoad ? "manual" : "auto";
+    const after = initialLoad ? "auto" : "manual";
+    const reply = (permissions: string) => ({ ok: true, json: { output: { ...initial, permissions } } });
+    const rpc = services.Server.RpcAsync;
+    services.Server.RpcAsync = async (...args) => {
+      if (args[1] !== "getState") return rpc(...args);
+      return ++reads === 1 ? first.promise : reply(after);
+    };
+    if (initialLoad) {
+      route.directory = "/new";
+      services.Sessions.RoutedChanged.Fire(route);
+    } else fire(before);
+    await settle();
+    for (let i = 0; i < 8; i++) fire(after);
+    first.resolve(reply(before));
+    await settle();
+    expect(settings.render()[0].control.checked).toBe(after === "auto");
+    expect(reads).toBe(2);
+  }
+});

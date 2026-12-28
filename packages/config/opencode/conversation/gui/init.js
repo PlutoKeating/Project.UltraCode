@@ -24,6 +24,8 @@ module.exports = plugin.defineWindow((ctx) => {
   let disposed = false
   let generation = 0
   let revision = 0
+  let modesDirty = false
+  let refreshingModes = false
   let offline = false
   let failed = false
   let directory = ""
@@ -44,6 +46,23 @@ module.exports = plugin.defineWindow((ctx) => {
     state = next
     failed = false
     changed.Fire()
+    if (modesDirty) refreshModes()
+  }
+
+  // A second toggle may restore the displayed value while the first request
+  // is still in flight. Combine all intervening events into one fresh read.
+  function refreshModes() {
+    modesDirty = true
+    if (!ready() || refreshingModes) return
+    refreshingModes = true
+    const source = generation
+    task.spawn(async () => {
+      while (source === generation && ready() && modesDirty) {
+        modesDirty = false
+        await change("getState", {}, source)
+      }
+      if (source === generation) refreshingModes = false
+    })
   }
 
   /** @param {string} method @param {object} input @param {number} [source] */
@@ -81,6 +100,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const snapshot = ++revision
     serverId = nextServer
     directory = nextDirectory
+    modesDirty = refreshingModes = false
     state = undefined
     promptInfo = ""
     failed = false
@@ -117,9 +137,17 @@ module.exports = plugin.defineWindow((ctx) => {
   server.OnEvent("rpc.ultracode.changed").Connect((event) => {
     if (!current() || offline || (event.serverId && event.serverId !== serverId)) return
     const from = event.directory || event.data?.eventLocation?.directory
-    if (from && directory && from !== directory) return
     const data = event.data?.data ?? event.data
-    if (data?.goals && data?.checkpoints) receive(data)
+    if (!data?.goals || !data?.checkpoints) return
+    if (from && from !== directory) {
+      // Modes are shared. Confirm a change against our own directory without
+      // copying goals or checkpoints from another project's event.
+      if (!state || refreshingModes || !directory || data.permissions !== state.permissions || data.direction !== state.direction) {
+        refreshModes()
+      }
+      return
+    }
+    receive(data)
   })
   attach(true)
 
