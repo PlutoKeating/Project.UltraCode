@@ -64,7 +64,7 @@ Installé ? Continuez avec [le terminal sans peur](/fr/docs/tutorial-terminal/)
 
 ## Maintenir la barre d’espace pour dicter
 
-Avec UltraCode compilé depuis les sources actuelles et le terminal OpenCode 2.6.7, vous pouvez dicter vos messages et vos réponses libres aux questions. La première fois, maintenez la barre d’espace puis relâchez-la, ou tapez `/voice`. Choisissez la destination des enregistrements. Le micro reste coupé jusqu’à votre confirmation avec **Allow**.
+Avec UltraCode 1.5.0, vous pouvez dicter vos messages et vos réponses libres dans le terminal d’OpenCode 2.6.7. Si vous utilisez une ancienne version d’UltraCode, lancez `ultracode upgrade`, puis redémarrez le client en mode terminal. La première fois, maintenez la barre d’espace puis relâchez-la, ou tapez `/voice`. Choisissez la destination des enregistrements. Le micro reste coupé jusqu’à votre confirmation avec **Allow**.
 
 - **On this device** conserve l’audio sur votre appareil. Préparez une version GPU de `whisper-cli` (whisper.cpp 1.9.6 ou compatible) et un modèle GGML multilingue au format `.bin`. Par défaut, **GPU only** essaie d’abord la carte graphique dédiée, puis le GPU intégré. Seul **GPU first** autorise le processeur (CPU) en dernier recours.
 - **Through OpenCode** vous laisse choisir un modèle activé de transcription ou de chat acceptant l’audio. Les enregistrements sont transmis à votre serveur OpenCode et au fournisseur choisi. Des frais peuvent s’appliquer.

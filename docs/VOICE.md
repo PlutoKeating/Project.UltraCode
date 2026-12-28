@@ -4,7 +4,7 @@
 
 ## 第一次使用
 
-当前源码对齐 OpenCode 2.6.7。使用源码构建版执行 `ultracode sync` 后重启终端客户端。已发布的 UltraCode 1.4.1 还没有这项功能。
+UltraCode 1.5.0 已在 OpenCode 2.6.7 上验证。已有用户运行 `ultracode upgrade` 并重启终端客户端。单独切换 OpenCode 版本后，执行 `ultracode sync` 重新同步插件。
 
 1. 在输入框按住空格，松开后选择音频去向。也可以用 `/voice` 打开同一设置。选 **Allow** 确认前不会录音。
 2. 再按住空格，看到 **Listening** 或 **REC** 再说话。松手结束采集，**Transcribing…** 表示等待文字。一次最多录 60 秒，超时取消。

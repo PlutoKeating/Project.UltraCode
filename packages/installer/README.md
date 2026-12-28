@@ -6,7 +6,7 @@
 
 内置 `apply/sync`、`doctor`、`setup-models`、`upgrade/update/up`、`desktop`、`uninstall`、`ralph`、`version`、`help` 以及内部 `_mcp`；其余所有参数与子命令直接透传至官方 `opencode`。
 
-切换官方 OpenCode 版本后使用 `ultracode sync` 选择对应的图形插件，再用 `ultracode doctor` 检查入口和注册表。当前源码对齐 2.6.7。兼容格式和权限见[安装器架构](docs/ARCHITECTURE.md)。
+切换官方 OpenCode 版本后使用 `ultracode sync` 选择对应的图形插件，再用 `ultracode doctor` 检查入口和注册表。UltraCode 1.5.0 已在 OpenCode 2.6.7 上验证。兼容格式和权限见[安装器架构](docs/ARCHITECTURE.md)。
 
 `apply` 和 `sync` 同步[终端听写](../../docs/VOICE.md)脚本。`/voice` 是终端内的设置。OpenCode 模式直接使用已有模型，本机模式需要用户准备 `whisper-cli` 和 GGML 模型文件。安装器不下载或删除这些外部文件。
 

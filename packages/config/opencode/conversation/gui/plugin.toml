@@ -1,6 +1,6 @@
 id = "ultracode"
 name = "UltraCode"
-version = "1.4.1"
+version = "1.5.0"
 contract = "1.22"
 entry = "init.js"
 capabilities = ["server-rpc"]

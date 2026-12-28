@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://ultracode.plutokeating.beer/ru/">
-  <img src="./docs/assets/ru/hero-banner.svg" alt="UltraCode v1.4.1 — Опишите цель. Получите проверенный результат." width="100%" />
+  <img src="./docs/assets/ru/hero-banner.svg" alt="UltraCode v1.5.0 — Опишите цель. Получите проверенный результат." width="100%" />
 </a>
 
 <br />
 
-[![Релиз](https://img.shields.io/badge/%D0%A0%D0%B5%D0%BB%D0%B8%D0%B7-v1.4.1-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
+[![Релиз](https://img.shields.io/badge/%D0%A0%D0%B5%D0%BB%D0%B8%D0%B7-v1.5.0-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
 [![Сайт](https://img.shields.io/badge/%D0%A1%D0%B0%D0%B9%D1%82-ultracode.plutokeating.beer-bae6fd?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/ru/)
 [![Платформы](https://img.shields.io/badge/%D0%9F%D0%BB%D0%B0%D1%82%D1%84%D0%BE%D1%80%D0%BC%D1%8B-macOS%20%7C%20Linux%20%7C%20Windows-d4d4d4?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/ru/docs/install-desktop/)
 [![Собрано на](https://img.shields.io/badge/%D0%A1%D0%BE%D0%B1%D1%80%D0%B0%D0%BD%D0%BE%20%D0%BD%D0%B0-UltraCode%20v1.0.0-e5a03d?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/tag/v1.0.0)
@@ -18,7 +18,7 @@
 
 </div>
 
-**UltraCode (`v1.4.1`)** — это неинвазивная, независимая от провайдеров и моделей надстройка **Goal Engineering** поверх официального **OpenCode V2** для **macOS, Linux и Windows**, охватывающая **терминал (TUI), десктопное приложение, веб-интерфейс и мобильные устройства**.
+**UltraCode (`v1.5.0`)** — это неинвазивная, независимая от провайдеров и моделей надстройка **Goal Engineering** поверх официального **OpenCode V2** для **macOS, Linux и Windows**, охватывающая **терминал (TUI), десктопное приложение, веб-интерфейс и мобильные устройства**.
 
 Вместо поспешных догадок и потери контекста на длинных задачах UltraCode заранее уточняет ключевые развилки карточками выбора, распределяет задачи между профильными фоновыми агентами, проверяет вёрстку и сценарии в реальном браузере Chromium и сохраняет прогресс в репозитории.
 
@@ -45,7 +45,7 @@
 
 ## Быстрый старт
 
-**Текущие исходники рассчитаны на OpenCode и SDK плагинов версии `2.6.7`.** В выпуске 1.4.1 плагин для десктопа ещё использует старый формат. Если вы собрали UltraCode из исходников, после смены версии OpenCode запустите `ultracode sync`, чтобы выбрать нужный формат. Приложение может запросить разрешения. Для графических плагинов в браузере и на удалённых серверах нужен OpenCode 2.6.6 или новее.
+**UltraCode 1.5.0 поддерживает OpenCode и SDK плагинов версии `2.6.7`.** Чтобы обновить установленную версию, выполните `ultracode upgrade`. Если вы отдельно сменили версию OpenCode, выполните `ultracode sync` для выбора подходящего формата плагина. Затем перезапустите клиент. Настольное приложение может запросить разрешения. Для графических плагинов в браузере и на удалённых серверах нужен OpenCode 2.6.6 или новее.
 
 ### 1. Установка одной строкой
 
@@ -73,7 +73,7 @@ ultracode pair      # Сгенерировать ссылку и QR-код дл�
 ```
 
 - **Переключение ролей**: нажмите `Shift+Tab` для переключения между `UltraBuild` (по умолчанию) и `UltraPlan` (только планирование).
-- **[Диктуйте в терминале](https://ultracode.plutokeating.beer/ru/docs/install-terminal/#удерживайте-пробел-для-диктовки)** со сборкой UltraCode из текущих исходников и OpenCode 2.6.7. В меню `/voice` выберите локальный `whisper-cli` (по умолчанию только GPU) или модель OpenCode с поддержкой аудиоввода. Удерживайте пробел, пока говорите, и отпустите, чтобы вставить текст в позицию курсора. Нажмите `Esc` для отмены или `Enter` для отправки.
+- **[Диктуйте в терминале](https://ultracode.plutokeating.beer/ru/docs/install-terminal/#удерживайте-пробел-для-диктовки)** с UltraCode 1.5.0 и OpenCode 2.6.7. В меню `/voice` выберите локальный `whisper-cli` (по умолчанию только GPU) или модель OpenCode с поддержкой аудиоввода. Удерживайте пробел, пока говорите, и отпустите, чтобы вставить текст в позицию курсора. Нажмите `Esc` для отмены или `Enter` для отправки.
 - **Живые переключатели**: управляйте **одобрением команд** (по умолчанию `auto`) и **вопросами по направлению** (по умолчанию `manual`) через капсулу `UltraCode` в Desktop, `Settings → UltraCode`, палитру команд TUI или команды `/approvals` и `/direction` в браузере и на телефоне.
 
 ## Справочник команд CLI

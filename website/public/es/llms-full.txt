@@ -1,4 +1,4 @@
-# UltraCode v1.4.1 — Referencia completa de la documentación
+# UltraCode v1.5.0 — Referencia completa de la documentación
 
 > Fuente: https://ultracode.plutokeating.beer/es/
 > Repositorio: https://github.com/PlutoKeating/Project.UltraCode
@@ -40,7 +40,7 @@ ultracode desktop
 
 En la primera ejecución descarga el instalador oficial de escritorio: en macOS y Windows se abre una ventana de instalación del sistema que solo tienes que seguir; en Linux se abre directamente. Después también puedes abrirlo desde la lista de aplicaciones habitual.
 
-**En OpenCode 2.6** no aparecen los botones del plugin de escritorio incluido en UltraCode 1.4.1. Sigues teniendo `/goal`, `/approvals` y `/direction` en el chat. Si compilaste UltraCode desde el código fuente actual, ejecuta `ultracode sync` después de cambiar la versión de OpenCode y revisa los permisos que te pida el plugin.
+**UltraCode 1.5.0 admite los controles de la aplicación de escritorio de OpenCode 2.6.** Si usas una versión anterior de UltraCode, ejecuta `ultracode upgrade`. Si cambias de versión de OpenCode por separado, ejecuta `ultracode sync`. Después, reinicia la aplicación de escritorio y revisa los permisos que te pida el plugin.
 
 ¿Ya está instalado? Empieza con [el recorrido por el escritorio](/es/docs/tutorial-desktop/). ¿Solo quieres la terminal, sin ventana de escritorio? Consulta [la instalación solo para terminal](/es/docs/install-terminal/).
 
@@ -89,7 +89,7 @@ Si la ruta es incorrecta, la abriste en otro sitio: sal y vuelve a abrirla en el
 
 ## Mantén pulsada la barra espaciadora para dictar
 
-Si compilas UltraCode desde el código fuente actual, puedes dictar mensajes y respuestas de texto libre en la terminal de OpenCode 2.6.7. La primera vez, mantén pulsada la barra espaciadora y suéltala, o escribe `/voice`. Elige el destino de las grabaciones. El micrófono se mantiene apagado hasta que confirmes con **Allow**.
+Con UltraCode 1.5.0 puedes dictar mensajes y respuestas de texto libre en la terminal de OpenCode 2.6.7. Si usas una versión anterior de UltraCode, ejecuta `ultracode upgrade` y reinicia el cliente de terminal. La primera vez, mantén pulsada la barra espaciadora y suéltala, o escribe `/voice`. Elige el destino de las grabaciones. El micrófono se mantiene apagado hasta que confirmes con **Allow**.
 
 - Con **On this device**, el audio se queda en tu equipo. Prepara una versión de `whisper-cli` con soporte para GPU (whisper.cpp 1.9.6 o compatible) y un modelo GGML multilingüe en formato `.bin`. La opción predeterminada **GPU only** prueba primero la tarjeta gráfica dedicada y luego la integrada. Solo **GPU first** permite usar la CPU como último recurso.
 - Con **Through OpenCode**, elige un modelo de transcripción o de chat con entrada de audio que ya tengas habilitado. Las grabaciones se envían a tu servidor de OpenCode y al proveedor elegido. Puede haber cargos.

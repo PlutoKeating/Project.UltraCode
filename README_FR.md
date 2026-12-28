@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://ultracode.plutokeating.beer/fr/">
-  <img src="./docs/assets/fr/hero-banner.svg" alt="UltraCode v1.4.1 — Exprimez l’objectif. Livrez du concret vérifié." width="100%" />
+  <img src="./docs/assets/fr/hero-banner.svg" alt="UltraCode v1.5.0 — Exprimez l’objectif. Livrez du concret vérifié." width="100%" />
 </a>
 
 <br />
 
-[![Version](https://img.shields.io/badge/Version-v1.4.1-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
+[![Version](https://img.shields.io/badge/Version-v1.5.0-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
 [![Site web](https://img.shields.io/badge/Site%20web-ultracode.plutokeating.beer-bae6fd?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/fr/)
 [![Plateformes](https://img.shields.io/badge/Plateformes-macOS%20%7C%20Linux%20%7C%20Windows-d4d4d4?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/fr/docs/install-desktop/)
 [![Construit avec](https://img.shields.io/badge/Construit%20avec-UltraCode%20v1.0.0-e5a03d?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/tag/v1.0.0)
@@ -18,7 +18,7 @@
 
 </div>
 
-**UltraCode (`v1.4.1`)** est une couche d’enrichissement non invasive, neutre vis-à-vis des modèles et des fournisseurs, construite sur **OpenCode V2** officiel pour **macOS, Linux et Windows** — couvrant **Terminal (TUI), application Desktop, Web et Mobile**.
+**UltraCode (`v1.5.0`)** est une couche d’enrichissement non invasive, neutre vis-à-vis des modèles et des fournisseurs, construite sur **OpenCode V2** officiel pour **macOS, Linux et Windows** — couvrant **Terminal (TUI), application Desktop, Web et Mobile**.
 
 Au lieu de deviner trop tôt ou de perdre le contexte à mi-parcours, UltraCode clarifie les choix structurants dès le départ sous forme d’options claires, coordonne des spécialistes en arrière-plan, vérifie le rendu dans un vrai navigateur Chromium et sauvegarde des rapports de passation durables dans votre dépôt.
 
@@ -45,7 +45,7 @@ Au lieu de deviner trop tôt ou de perdre le contexte à mi-parcours, UltraCode 
 
 ## Démarrage rapide
 
-**Le code source actuel cible la version `2.6.7` d’OpenCode et de son SDK de plugins.** La version publiée 1.4.1 utilise encore l’ancien format de plugin de bureau. Si vous compilez UltraCode depuis les sources, lancez `ultracode sync` après chaque changement de version d’OpenCode pour sélectionner le bon format. L’application peut demander des autorisations. Les plugins graphiques sur le Web et les serveurs distants nécessitent OpenCode 2.6.6 ou une version ultérieure.
+**UltraCode 1.5.0 prend en charge la version `2.6.7` d’OpenCode et de son SDK de plugins.** Pour mettre à jour une installation existante, lancez `ultracode upgrade`. Si vous changez de version d’OpenCode séparément, lancez `ultracode sync` pour sélectionner le bon format de plugin. Redémarrez ensuite le client. L’application de bureau peut demander des autorisations. Les plugins graphiques sur le Web et les serveurs distants nécessitent OpenCode 2.6.6 ou une version ultérieure.
 
 ### 1. Installation en une ligne
 
@@ -73,7 +73,7 @@ ultracode pair      # Générer un lien et un QR code pour navigateur ou mobile
 ```
 
 - **Changement de rôle** : appuyez sur `Shift+Tab` pour passer entre `UltraBuild` (par défaut) et `UltraPlan` (planification seule).
-- **[Dictez dans le terminal](https://ultracode.plutokeating.beer/fr/docs/install-terminal/#maintenir-la-barre-despace-pour-dicter)** avec UltraCode compilé depuis les sources actuelles et OpenCode 2.6.7. Avec `/voice`, choisissez `whisper-cli` en local (GPU uniquement par défaut) ou un modèle OpenCode qui accepte l’audio. Maintenez la barre d’espace pour parler, puis relâchez-la pour insérer le texte au curseur. Appuyez sur `Esc` pour annuler ou sur `Enter` pour envoyer.
+- **[Dictez dans le terminal](https://ultracode.plutokeating.beer/fr/docs/install-terminal/#maintenir-la-barre-despace-pour-dicter)** avec UltraCode 1.5.0 et OpenCode 2.6.7. Avec `/voice`, choisissez `whisper-cli` en local (GPU uniquement par défaut) ou un modèle OpenCode qui accepte l’audio. Maintenez la barre d’espace pour parler, puis relâchez-la pour insérer le texte au curseur. Appuyez sur `Esc` pour annuler ou sur `Enter` pour envoyer.
 - **Interrupteurs temps réel** : basculez **l’approbation des commandes** (`auto` par défaut) et **les questions d’orientation** (`manual` par défaut) depuis la capsule `UltraCode` sur Desktop, `Settings → UltraCode`, la palette TUI ou `/approvals` et `/direction` sur Web et Mobile.
 
 ## Référence CLI

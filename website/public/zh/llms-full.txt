@@ -1,4 +1,4 @@
-# UltraCode v1.4.1 — 完整文档参考
+# UltraCode v1.5.0 — 完整文档参考
 
 > 来源: https://ultracode.plutokeating.beer/zh/
 > 代码仓库: https://github.com/PlutoKeating/Project.UltraCode
@@ -40,7 +40,7 @@ ultracode desktop
 
 第一次运行会下载官方桌面安装包：macOS 和 Windows 会弹出系统安装窗口，按提示点几下完成；Linux 会直接打开。之后从系统应用列表打开也可以。
 
-**如果你用的是 OpenCode 2.6**，UltraCode 1.4.1 的桌面插件无法显示控制按钮。你仍可在对话框输入 `/goal`、`/approvals` 和 `/direction`。如果你用当前源码构建了 UltraCode，切换 OpenCode 版本后请运行 `ultracode sync`。桌面端提示授权时，请先核对插件权限。
+**UltraCode 1.5.0 支持 OpenCode 2.6 的桌面控制按钮**。旧版用户请运行 `ultracode upgrade`。如果单独切换了 OpenCode 版本，请运行 `ultracode sync`。完成后重启桌面端，出现授权提示时核对插件权限。
 
 装好之后，从 [桌面端实战](/zh/docs/tutorial-desktop/) 开始第一次任务。只想用终端、不需要桌面窗口？看 [仅终端安装](/zh/docs/install-terminal/)。
 
@@ -89,7 +89,7 @@ ultracode
 
 ## 按住空格听写
 
-UltraCode 源码构建版在 OpenCode 2.6.7 终端中支持听写消息和自填答案。首次按住再松开空格，或输入 `/voice`，选择录音去向。选 **Allow** 确认后才能录音。
+使用 UltraCode 1.5.0，可以在 OpenCode 2.6.7 终端中听写消息和自填答案。旧版用户请先运行 `ultracode upgrade`，再重启终端客户端。首次按住再松开空格，或输入 `/voice`，选择录音去向。选 **Allow** 确认后才能录音。
 
 - 选 **On this device**，录音留在本机。需备好 GPU 版 `whisper-cli`（whisper.cpp 1.9.6 或兼容版）和多语 GGML 模型（`.bin`）。默认的 **GPU only** 先试独显，再试核显。只有选 **GPU first** 才允许最后尝试 CPU。
 - 选 **Through OpenCode**，从已启用的转写模型或支持音频输入的聊天模型中选一个。录音会发给 OpenCode 服务器和所选模型的提供方，可能产生费用。
