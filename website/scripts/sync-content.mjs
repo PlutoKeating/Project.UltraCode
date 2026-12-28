@@ -3,6 +3,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+const { version } = JSON.parse(await readFile(join(root, "../package.json"), "utf8"));
 const generated = join(root, "src/content/docs");
 await mkdir(generated, { recursive: true });
 
@@ -83,7 +84,7 @@ const LLMS_COPY = {
     editions: "Localized Editions (UN 6 Official Languages)",
     repo: "Repository & Releases",
     full: "Complete LLM Context (Single File)",
-    fullTitle: "UltraCode v1.3.0 — Full Documentation Reference",
+    fullTitle: `UltraCode v${version} — Full Documentation Reference`,
     source: "Source",
     repository: "Repository",
     license: "License",
@@ -102,7 +103,7 @@ const LLMS_COPY = {
     editions: "多语言版本（联合国六种正式语言）",
     repo: "代码仓库与发布",
     full: "完整 LLM 上下文（单文件）",
-    fullTitle: "UltraCode v1.3.0 — 完整文档参考",
+    fullTitle: `UltraCode v${version} — 完整文档参考`,
     source: "来源",
     repository: "代码仓库",
     license: "许可证",
@@ -121,7 +122,7 @@ const LLMS_COPY = {
     editions: "الإصدارات المترجمة (لغات الأمم المتحدة الست الرسمية)",
     repo: "المستودع والإصدارات",
     full: "سياق LLM الكامل (ملف واحد)",
-    fullTitle: "UltraCode v1.3.0 — مرجع التوثيق الكامل",
+    fullTitle: `UltraCode v${version} — مرجع التوثيق الكامل`,
     source: "المصدر",
     repository: "المستودع",
     license: "الترخيص",
@@ -140,7 +141,7 @@ const LLMS_COPY = {
     editions: "Éditions localisées (6 langues officielles de l'ONU)",
     repo: "Dépôt et versions",
     full: "Contexte LLM complet (fichier unique)",
-    fullTitle: "UltraCode v1.3.0 — Référence complète de la documentation",
+    fullTitle: `UltraCode v${version} — Référence complète de la documentation`,
     source: "Source",
     repository: "Dépôt",
     license: "Licence",
@@ -159,7 +160,7 @@ const LLMS_COPY = {
     editions: "Локализованные версии (6 официальных языков ООН)",
     repo: "Репозиторий и релизы",
     full: "Полный контекст для LLM (один файл)",
-    fullTitle: "UltraCode v1.3.0 — Полный справочник документации",
+    fullTitle: `UltraCode v${version} — Полный справочник документации`,
     source: "Источник",
     repository: "Репозиторий",
     license: "Лицензия",
@@ -178,7 +179,7 @@ const LLMS_COPY = {
     editions: "Ediciones localizadas (6 idiomas oficiales de la ONU)",
     repo: "Repositorio y versiones",
     full: "Contexto LLM completo (archivo único)",
-    fullTitle: "UltraCode v1.3.0 — Referencia completa de la documentación",
+    fullTitle: `UltraCode v${version} — Referencia completa de la documentación`,
     source: "Fuente",
     repository: "Repositorio",
     license: "Licencia",
@@ -280,7 +281,7 @@ ${docEntries.map((entry) => `- [${entry.title}](${entry.url}): ${entry.descripti
 ## ${copy.repo}
 
 - [GitHub Repository](https://github.com/PlutoKeating/Project.UltraCode): MIT-licensed source code.
-- [Latest Release (v1.3.0)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest): Standalone binaries with SHA-256 checksums.
+- [Latest Release (v${version})](https://github.com/PlutoKeating/Project.UltraCode/releases/latest): Standalone binaries with SHA-256 checksums.
 `;
 
   const llmsFull = `# ${copy.fullTitle}

@@ -6,6 +6,8 @@
 
 内置 `apply/sync`、`doctor`、`setup-models`、`upgrade/update/up`、`desktop`、`uninstall`、`ralph`、`version`、`help` 以及内部 `_mcp`；其余所有参数与子命令直接透传至官方 `opencode`。
 
+切换官方 OpenCode 版本后使用 `ultracode sync` 选择对应的图形插件，再用 `ultracode doctor` 检查入口和注册表。当前源码对齐 2.6.7。兼容格式和权限见[安装器架构](docs/ARCHITECTURE.md)。
+
 ## 验证
 
 ```bash

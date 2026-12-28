@@ -1,6 +1,6 @@
 # 社区调研与选型依据
 
-> **历史背景说明**：本文档第 1–9 节记录了 **v0.1.0 之前**围绕个人 Vertex Gemini 4 与 REA 环境的早期选型调研与实测证据。当前公开正式版 UltraCode（v1.3.0）严格保持 **Provider/Model 中立**，不绑定任何特定云厂商、模型或私有 MCP；现行架构请参阅 [架构](ARCHITECTURE.md)。
+> **历史背景说明**：本文档第 1–9 节记录了 **v0.1.0 之前**围绕个人 Vertex Gemini 4 与 REA 环境的早期选型调研与实测证据。当前公开正式版 UltraCode（v1.4.1）严格保持 **Provider/Model 中立**，不绑定任何特定云厂商、模型或私有 MCP；现行架构请参阅 [架构](ARCHITECTURE.md)。
 
 ## 1. 范围与方法
 
@@ -115,3 +115,10 @@
 - 安装器测试采用 GitHub 干净 VM 与临时 HOME，不引入 Docker，不读取 Provider 凭据，不执行真实模型。
 
 最终设计选择独立 CLI + 最大并集 JSONC 合并，而非 chezmoi 或覆盖模板：UltraCode 的复杂验收和所有权清单需要更深的安装模块，同时用户只接触 `ultracode sync/upgrade/doctor` 等小接口。
+
+
+## 11. OpenCode 2.6.7 兼容性
+
+[2.6.0](https://github.com/anomalyco/opencode/releases/tag/v2.6.0) 改用 Psychoscript 图形插件，[之前的桌面入口被移除](https://github.com/anomalyco/opencode/pull/70590)。[2.6.4](https://github.com/anomalyco/opencode/releases/tag/v2.6.4) 扩展 GUI SDK，[2.6.6](https://github.com/anomalyco/opencode/releases/tag/v2.6.6) 将插件分发到远程桌面与 Web，[2.6.7](https://github.com/anomalyco/opencode/releases/tag/v2.6.7) 支持监视本地入口目录。仅检查 `state.status` 会漏掉 GUI 失效，验证还要覆盖 `features.gui`、实际文件和只读 RPC。
+
+[宿主的编写指南](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md)要求清单、窗口入口和显式权限。UltraCode 用这一契约保留自己的目标证据门禁、问题恢复、双开关和提示词包管理，继续复用上游的模型、鉴权、会话和客户端。

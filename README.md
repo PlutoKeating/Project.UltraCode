@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://ultracode.plutokeating.beer">
-  <img src="./docs/assets/en/hero-banner.svg" alt="UltraCode v1.3.0 — State the Goal. Ship Verified Work." width="100%" />
+  <img src="./docs/assets/en/hero-banner.svg" alt="UltraCode v1.4.1 — State the Goal. Ship Verified Work." width="100%" />
 </a>
 
 <br />
 
-[![Release](https://img.shields.io/badge/Release-v1.3.0-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v1.4.1-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
 [![Website](https://img.shields.io/badge/Website-ultracode.plutokeating.beer-bae6fd?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer)
 [![Platforms](https://img.shields.io/badge/Platform-macOS%20%7C%20Linux%20%7C%20Windows-d4d4d4?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/docs/install-desktop/)
 [![Provenance](https://img.shields.io/badge/Built%20with-UltraCode%20v1.0.0-e5a03d?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/tag/v1.0.0)
@@ -18,7 +18,7 @@
 
 </div>
 
-**UltraCode (`v1.3.0`)** is a non-invasive, provider- and model-neutral **Goal Engineering** layer built on official **OpenCode V2** across **macOS, Linux, and Windows** — spanning **Terminal (TUI), Desktop App, Web, and Mobile**.
+**UltraCode (`v1.4.1`)** is a non-invasive, provider- and model-neutral **Goal Engineering** layer built on official **OpenCode V2** across **macOS, Linux, and Windows** — spanning **Terminal (TUI), Desktop App, Web, and Mobile**.
 
 Instead of guessing early or drifting halfway through multi-step tasks, UltraCode clarifies open requirements upfront with structured choice cards, delegates work across specialized background agents, inspects rendered UI in a real Chromium browser, and saves durable handoffs inside your repository.
 
@@ -33,7 +33,7 @@ Instead of guessing early or drifting halfway through multi-step tasks, UltraCod
 
 ### Key Capabilities
 
-- **One Command, Zero Prerequisites**: A single `ultracode` CLI with full `opencode` flag and subcommand passthrough. Both the installer and `ultracode upgrade` automatically detect, install, or update official OpenCode V2 (`v2.3.2+`, verified on `v2.4+`).
+- **The `ultracode` command** forwards OpenCode flags and subcommands. The installer and `ultracode upgrade` install or update OpenCode V2 (minimum `v2.3.2`).
 - **Every Surface Synchronized**: Embedded `ultracode-conversation` plugin syncing live state across Server RPC, TUI Command Palette, OpenCode Desktop (`ComposerPill` with live Goal progress, Pause / Resume / Clear controls & `Settings → UltraCode`), and Web/Mobile (`/goal`, `/review`, `/setup-models`, `/approvals`, and `/direction`).
 - **Two Primary Roles + Five Specialists**: Cleanly replaces overlapping stock `Build`/`Plan` modes so `Shift+Tab` switches directly between `UltraBuild` (end-to-end delivery) and `UltraPlan` (read-only planning & sprint contracts), backed automatically by `librarian`, `architect`, `implementer`, `reviewer`, and `visual-evaluator` (with optional multi-tier model pairing via `ultracode setup-models` or `/setup-models`).
 - **Evidence-Gated Goal Engine & Handoffs**: Unified `/goal` and session milestones backed by deterministic workspace verification gates, compaction-safe goal anchoring, and stall circuit breakers; pauses cleanly on interrupts or restarts, and includes a cross-platform TypeScript `ultracode ralph run` runner (`--worktree`, `--init`).
@@ -44,6 +44,8 @@ Instead of guessing early or drifting halfway through multi-step tasks, UltraCod
 </div>
 
 ## Getting Started
+
+**The current source targets OpenCode and its plugin SDK at `2.6.7`.** The 1.4.1 release predates the new desktop plugin format. With a build from source, run `ultracode sync` after switching OpenCode versions to select the matching plugin. Desktop may ask for permission. Web and remote GUI plugins require OpenCode 2.6.6 or later.
 
 ### 1. One-Line Install
 

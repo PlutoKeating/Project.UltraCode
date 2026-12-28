@@ -2,7 +2,7 @@
 
 ## 1. 一条命令安装
 
-无需预先安装任何依赖——如果当前机器尚未安装官方 OpenCode V2（`v2.3.2+`，已验证兼容 `v2.4+`），安装脚本会自动通过官方渠道完成安装或更新。
+无需预先安装任何依赖——如果当前机器尚未安装官方 OpenCode V2（最低 `v2.3.2`），安装脚本会自动通过官方渠道完成安装或更新。
 
 **macOS / Linux**：
 
@@ -19,7 +19,7 @@ irm https://ultracode.plutokeating.beer/install.ps1 | iex
 安装完成后终端会显示极简就绪提示：
 
 ```text
-UltraCode 1.3.0
+UltraCode 1.4.1
 
 ✓ Ready
 
@@ -29,6 +29,8 @@ UltraCode 1.3.0
 ```
 
 ## 2. 验证环境（零模型调用）
+
+当前源码适配 OpenCode 2.6.7。已发布的 1.4.1 使用旧版桌面入口。用源码构建版切换 OpenCode 版本后，运行 `ultracode sync` 并重启客户端。桌面端按提示确认插件权限，Web 和远程桌面的图形插件需要 2.6.6 或更高版本。
 
 ```bash
 ultracode version

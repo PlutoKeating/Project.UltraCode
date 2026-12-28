@@ -1,24 +1,24 @@
 <div align="center">
 
 <a href="https://ultracode.plutokeating.beer/es/">
-  <img src="./docs/assets/es/hero-banner.svg" alt="UltraCode v1.3.0 — Define el objetivo. Entrega trabajo verificado." width="100%" />
+  <img src="./docs/assets/es/hero-banner.svg" alt="UltraCode v1.4.1 — Define el objetivo. Entrega trabajo verificado." width="100%" />
 </a>
 
 <br />
 
-[![Versión](https://img.shields.io/badge/Versi%C3%B3n-v1.3.0-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
+[![Versión](https://img.shields.io/badge/Versi%C3%B3n-v1.4.1-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
 [![Sitio web](https://img.shields.io/badge/Sitio%20web-ultracode.plutokeating.beer-bae6fd?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/es/)
-[![Plataformas](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Linux%20%7C%20Windows-d4d4d4?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/es/docs/getting-started/)
+[![Plataformas](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Linux%20%7C%20Windows-d4d4d4?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/es/docs/install-desktop/)
 [![Construido con](https://img.shields.io/badge/Construido%20con-UltraCode%20v1.0.0-e5a03d?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/tag/v1.0.0)
 [![Integración](https://img.shields.io/github/actions/workflow/status/PlutoKeating/Project.UltraCode/ci.yml?branch=main&style=flat-square&label=Integraci%C3%B3n&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/actions/workflows/ci.yml)
 
 [English](README.md) · [简体中文](README_ZH.md) · [العربية](README_AR.md) · [Français](README_FR.md) · [Русский](README_RU.md) · **Español**
 
-[Sitio oficial](https://ultracode.plutokeating.beer/es/) • [Inicio rápido en 1 minuto](https://ultracode.plutokeating.beer/es/docs/getting-started/) • [Roles y flujo](https://ultracode.plutokeating.beer/es/docs/roles-and-workflow/) • [Referencia CLI](https://ultracode.plutokeating.beer/es/docs/controls-and-maintenance/)
+[Sitio oficial](https://ultracode.plutokeating.beer/es/) • [Instalación e inicio](https://ultracode.plutokeating.beer/es/docs/install-desktop/) • [Roles y flujo](https://ultracode.plutokeating.beer/es/docs/roles-and-workflow/) • [Referencia CLI](https://ultracode.plutokeating.beer/es/docs/controls-and-maintenance/)
 
 </div>
 
-**UltraCode (`v1.3.0`)** es una capa de mejora no invasiva y neutral frente a proveedores y modelos, construida sobre **OpenCode V2** oficial para **macOS, Linux y Windows** — unificada en **Terminal (TUI), aplicación de Escritorio, Web y Móvil**.
+**UltraCode (`v1.4.1`)** es una capa de mejora no invasiva y neutral frente a proveedores y modelos, construida sobre **OpenCode V2** oficial para **macOS, Linux y Windows** — unificada en **Terminal (TUI), aplicación de Escritorio, Web y Móvil**.
 
 En lugar de adivinar antes de tiempo o perder el rumbo a mitad de una tarea compleja, UltraCode aclara los requisitos clave al inicio mediante tarjetas de opciones, delega la ejecución en especialistas en segundo plano, inspecciona la interfaz renderizada en un navegador Chromium real y guarda traspasos persistentes en tu repositorio.
 
@@ -33,7 +33,7 @@ En lugar de adivinar antes de tiempo o perder el rumbo a mitad de una tarea comp
 
 ### Capacidades clave
 
-- **Un solo comando, cero requisitos previos**: el único comando `ultracode` es totalmente compatible con todas las banderas y subcomandos de `opencode`. El instalador y `ultracode upgrade` detectan, instalan o actualizan automáticamente OpenCode V2 oficial (`v2.3.2+`, verificado en `v2.4+`).
+- **El comando `ultracode`** transmite las opciones y los subcomandos de OpenCode. El instalador y `ultracode upgrade` instalan o actualizan OpenCode V2 oficial (mínimo `v2.3.2`).
 - **Sincronización en vivo en cada superficie**: el paquete integrado `ultracode-conversation` sincroniza el estado en tiempo real entre Server RPC, la paleta de comandos TUI, OpenCode Desktop (cápsula rápida sobre el editor con pausa, reanudación y limpieza del objetivo en un clic y página `Settings → UltraCode`) y Web/Móvil (`/goal`, `/review`, `/setup-models`, `/approvals` y `/direction`).
 - **Dos roles principales + cinco especialistas**: cambia directamente con `Shift+Tab` entre `UltraBuild` (entrega de extremo a extremo) y `UltraPlan` (planificación de solo lectura), respaldados automáticamente por `librarian`, `architect`, `implementer`, `reviewer` y `visual-evaluator` (con recomendación opcional de modelos por rol mediante `ultracode setup-models`).
 - **Motor de objetivos con compuertas de evidencia**: unifica `/goal` y los hitos de sesión con verificación determinista, anclaje de objetivo tras compactación y pausa segura ante interrupciones o reinicios; incluye el ejecutor `ultracode ralph run` (`--worktree`, `--init`).
@@ -44,6 +44,8 @@ En lugar de adivinar antes de tiempo o perder el rumbo a mitad de una tarea comp
 </div>
 
 ## Inicio rápido
+
+**El código fuente actual admite la versión `2.6.7` de OpenCode y de su SDK de plugins.** La versión publicada 1.4.1 todavía usa el formato anterior del plugin de escritorio. Si compilas UltraCode desde el código fuente, ejecuta `ultracode sync` al cambiar de versión de OpenCode para seleccionar el formato correcto. La aplicación puede pedirte permisos. Los plugins gráficos en la web y en servidores remotos requieren OpenCode 2.6.6 o posterior.
 
 ### 1. Instalación en una línea
 
@@ -123,5 +125,5 @@ bun run --cwd website build
 ## Documentación
 
 - **Sitio oficial y guías** ([English](https://ultracode.plutokeating.beer) · [简体中文](https://ultracode.plutokeating.beer/zh/) · [العربية](https://ultracode.plutokeating.beer/ar/) · [Français](https://ultracode.plutokeating.beer/fr/) · [Русский](https://ultracode.plutokeating.beer/ru/) · [Español](https://ultracode.plutokeating.beer/es/))
-- [Inicio rápido](https://ultracode.plutokeating.beer/es/docs/getting-started/) · [Ingeniería de objetivos](https://ultracode.plutokeating.beer/es/docs/goal-engineering/) · [Roles y especialistas](https://ultracode.plutokeating.beer/es/docs/roles-and-workflow/) · [Control y CLI](https://ultracode.plutokeating.beer/es/docs/controls-and-maintenance/) · [FAQ](https://ultracode.plutokeating.beer/es/docs/faq/)
+- [Inicio rápido](https://ultracode.plutokeating.beer/es/docs/install-desktop/) · [Ingeniería de objetivos](https://ultracode.plutokeating.beer/es/docs/goal-engineering/) · [Roles y especialistas](https://ultracode.plutokeating.beer/es/docs/roles-and-workflow/) · [Control y CLI](https://ultracode.plutokeating.beer/es/docs/controls-and-maintenance/) · [FAQ](https://ultracode.plutokeating.beer/es/docs/faq/)
 - Índice legible por agentes de IA: [`llms.txt`](https://ultracode.plutokeating.beer/llms.txt) · [`llms-full.txt`](https://ultracode.plutokeating.beer/llms-full.txt)

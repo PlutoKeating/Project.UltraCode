@@ -37,11 +37,15 @@
 | `ultracode_checkpoint` | Server 会话工具 | 登记当前会话下一里程碑（`{ next: string }`），统一写入持久化 `goal:<sessionID>` 记录并受 60 轮上限与连续 3 次停滞熔断保护。 |
 | `ultracode_task_graph` | Server 会话工具 | 结构化读写 `.opencode/ultracode/FEATURE_LIST.json`（`status` / `init` / `claim` / `verify` / `block`），强制校验前置依赖、并行 `ownedFiles` 不冲突及真实 `executedCommand` + `evidenceSummary` 证据。 |
 | `ultracode_model` | Server 会话工具 | 列出可用模型 ID（兼容数组与分页对象结构），或在用户明确指定/授权模型池内切换会话模型。 |
-| `UltraCodeRpc` (`getState` / `setMode` / `toggleMode` / `clearCheckpoint` / `pauseGoal` / `resumeGoal` / `clearGoal` / `changed`) | Server ↔ TUI / Desktop | 跨进程实时状态读写、会话目标暂停/继续/清除与事件同步契约（`getState` 返回 `{ permissions, direction, version, checkpoints, goals }`）。 |
+| `UltraCodeRpc` (`getState` / `setMode` / `toggleMode` / `clearCheckpoint` / `pauseGoal` / `resumeGoal` / `clearGoal` / `changed`) | Server ↔ TUI / Desktop / Web | 跨进程实时状态读写、会话目标暂停/继续/清除与事件同步契约（`getState` 返回 `{ permissions, direction, version, checkpoints, goals }`）。 |
 | `/approvals` / `/direction` | Web / Mobile / TUI / Desktop | 服务端注册命令（实时展示当前模式，支持无参翻转或传入 `auto` / `manual`，零模型调用）。 |
-| `ComposerPill` (`UltraCode`) | OpenCode Desktop | 输入框上方胶囊菜单，两行一键切换 **Auto-approve** 与 **Ask on direction**；存在会话 Goal 或里程碑时动态展示轮次状态、摘要及一键 **Pause / Resume / Clear**（6 国语言）。 |
-| `SettingsPage` (`UltraCode`) | OpenCode Desktop | **Settings → UltraCode** 独立设置页，提供两项原生开关（6 国语言）。 |
-| `ultracode.toggle-permissions` / `ultracode.toggle-direction` / `ultracode.goal-pause-resume` / `ultracode.goal-clear` | TUI & Desktop/Web 命令面板 | 切换双开关并一键暂停/恢复或清除当前会话目标。 |
+| `ComposerPill` (`UltraCode`) | Desktop，2.6.6+ 也支持远程和 Web | 输入框上方胶囊菜单，两行一键切换 **Auto-approve** 与 **Ask on direction**；存在会话 Goal 或里程碑时动态展示轮次状态、摘要及一键 **Pause / Resume / Clear**（6 国语言）。 |
+| `SettingsPage` (`UltraCode`) | Desktop，2.6.6+ 也支持远程和 Web | **Settings → UltraCode** 独立设置页，提供两项原生开关、提示词状态、升级和回滚（6 种语言）。 |
+| `ultracode.toggle-permissions` / `ultracode.toggle-direction` | TUI 与 2.6+ 图形插件 | 切换命令审批与方向提问。 |
+| `ultracode.goal-pause-resume` / `ultracode.goal-clear` | TUI | 暂停、继续或清除目标。 |
+| `ultracode.pause-goal` / `ultracode.resume-goal` / `ultracode.clear-goal` | 2.6+ 图形插件 | 按当前会话的目标状态启用相应动作。 |
+
+图形插件通过 `./gui-experimental` 导出。切换 OpenCode 版本后运行 `ultracode sync`，由安装器选择兼容格式。2.6.6+ 的 `GET /api/plugin/gui?id=ultracode-conversation&include=files` 返回当前服务可分发的插件文件。双开关和目标状态由 `POST /api/rpc/ultracode/getState` 读取，请求体为 `{"input":{}}`。提示词包接口为 `promptsStatus`、`promptsUpdate`、`promptsRollback`、`promptsDiff`。
 
 模式状态文件（原子写入）：
 
@@ -80,8 +84,8 @@ Release 资产命名（6 平台，均附 `.sha256`）：
 bun run scripts/check-upstreams.ts [--json | --markdown] [--fail-on-outdated] [--verify-live]
 ```
 
-读取 `packages/config/upstream-baseline.json`，零模型调用检查 OpenCode（含 `@opencode/plugin` 导出面）、Superpowers、Playwright MCP 与 Ralph 上游更新；传入 `--verify-live` 时在隔离临时 `HOME` 沙箱中执行 GUI SDK 兼容性构建与真实 `opencode` 宿主的 `apply` + `doctor` 契约验证。
+读取 `packages/config/upstream-baseline.json`，零模型调用检查 OpenCode（含 `@opencode/plugin` 导出面）、Superpowers、Playwright MCP 与 Ralph 上游更新；传入 `--verify-live` 时在隔离临时 `HOME` 沙箱中执行 GUI SDK 兼容性构建与真实 `opencode` 宿主的 `apply` + `doctor` 契约验证。2.6.6+ 还检查远程 GUI 的清单、入口、六份语言文件及只读状态 RPC。
 
 ## 版本基线
 
-UltraCode `v1.4.1`、OpenCode `v2.3.2+`（已验证基线 `v2.4.5`，`@opencode/plugin@2.4.5`）、Superpowers `v7.0.2`、Ralph `v1.3.1` 固定 commit、Playwright MCP `0.0.86`（统一维护于 `packages/config/upstream-baseline.json`）。
+UltraCode `v1.4.1`、OpenCode `v2.3.2+`（源码验证基线 `v2.6.7`，`@opencode/plugin@2.6.7`，旧版桌面构建保留 `2.4.5`）、Superpowers `v7.0.2`、Ralph `v1.3.1` 固定 commit、Playwright MCP `0.0.86`（统一维护于 `packages/config/upstream-baseline.json`）。

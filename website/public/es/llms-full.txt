@@ -1,4 +1,4 @@
-# UltraCode v1.3.0 — Referencia completa de la documentación
+# UltraCode v1.4.1 — Referencia completa de la documentación
 
 > Fuente: https://ultracode.plutokeating.beer/es/
 > Repositorio: https://github.com/PlutoKeating/Project.UltraCode
@@ -40,7 +40,7 @@ ultracode desktop
 
 En la primera ejecución descarga el instalador oficial de escritorio: en macOS y Windows se abre una ventana de instalación del sistema que solo tienes que seguir; en Linux se abre directamente. Después también puedes abrirlo desde la lista de aplicaciones habitual.
 
-**Lo que verás:** se abre la aplicación de escritorio; la primera vez descarga el instalador oficial para tu sistema y, a partir de ahí, solo se inicia.
+**En OpenCode 2.6** no aparecen los botones del plugin de escritorio incluido en UltraCode 1.4.1. Sigues teniendo `/goal`, `/approvals` y `/direction` en el chat. Si compilaste UltraCode desde el código fuente actual, ejecuta `ultracode sync` después de cambiar la versión de OpenCode y revisa los permisos que te pida el plugin.
 
 ¿Ya está instalado? Empieza con [el recorrido por el escritorio](/es/docs/tutorial-desktop/). ¿Solo quieres la terminal, sin ventana de escritorio? Consulta [la instalación solo para terminal](/es/docs/install-terminal/).
 

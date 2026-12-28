@@ -1,24 +1,24 @@
 <div align="center">
 
 <a href="https://ultracode.plutokeating.beer/zh/">
-  <img src="./docs/assets/zh/hero-banner.svg" alt="UltraCode v1.3.0 — 说清目标，稳妥交付" width="100%" />
+  <img src="./docs/assets/zh/hero-banner.svg" alt="UltraCode v1.4.1 — 说清目标，稳妥交付" width="100%" />
 </a>
 
 <br />
 
-[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-v1.3.0-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
+[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-v1.4.1-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
 [![官方网站](https://img.shields.io/badge/%E5%AE%98%E6%96%B9%E7%BD%91%E7%AB%99-ultracode.plutokeating.beer-bae6fd?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/zh/)
-[![支持平台](https://img.shields.io/badge/%E6%94%AF%E6%8C%81%E5%B9%B3%E5%8F%B0-macOS%20%7C%20Linux%20%7C%20Windows-d4d4d4?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/zh/docs/getting-started/)
+[![支持平台](https://img.shields.io/badge/%E6%94%AF%E6%8C%81%E5%B9%B3%E5%8F%B0-macOS%20%7C%20Linux%20%7C%20Windows-d4d4d4?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/zh/docs/install-desktop/)
 [![辅助构建](https://img.shields.io/badge/%E8%BE%85%E5%8A%A9%E6%9E%84%E5%BB%BA-UltraCode%20v1.0.0-e5a03d?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/tag/v1.0.0)
 [![持续集成](https://img.shields.io/github/actions/workflow/status/PlutoKeating/Project.UltraCode/ci.yml?branch=main&style=flat-square&label=%E6%8C%81%E7%BB%AD%E9%9B%86%E6%88%90&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/actions/workflows/ci.yml)
 
 [English](README.md) · **简体中文** · [العربية](README_AR.md) · [Français](README_FR.md) · [Русский](README_RU.md) · [Español](README_ES.md)
 
-[官方网站](https://ultracode.plutokeating.beer/zh/) • [1 分钟上手指南](https://ultracode.plutokeating.beer/zh/docs/getting-started/) • [系统架构](docs/ARCHITECTURE.md) • [命令参考](docs/API.md)
+[官方网站](https://ultracode.plutokeating.beer/zh/) • [安装与启动](https://ultracode.plutokeating.beer/zh/docs/install-desktop/) • [系统架构](docs/ARCHITECTURE.md) • [命令参考](docs/API.md)
 
 </div>
 
-**UltraCode（`v1.3.0`）** 是面向官方 **OpenCode V2** 的模型与服务商中立增强层，聚焦 **Goal Engineering（目标工程）**——让你用自然语言说清受众、核心行为与验收标准，把前置调研确认、多角色分工实现、独立代码复核与真实浏览器页面检查串联为稳定闭环，原生支持 **macOS、Linux 与 Windows**，打通 **终端（TUI）、桌面端（Desktop）、网页端（Web）与手机端（Mobile）**。
+**UltraCode（`v1.4.1`）** 是面向官方 **OpenCode V2** 的模型与服务商中立增强层，聚焦 **Goal Engineering（目标工程）**——让你用自然语言说清受众、核心行为与验收标准，把前置调研确认、多角色分工实现、独立代码复核与真实浏览器页面检查串联为稳定闭环，原生支持 **macOS、Linux 与 Windows**，打通 **终端（TUI）、桌面端（Desktop）、网页端（Web）与手机端（Mobile）**。
 
 > [!NOTE]
 > **自举开发与构建说明**：UltraCode `v1.3.0` 正式版（涵盖 OpenCode `v2.4+` 全面对齐、持久化里程碑续跑与上游看护金丝雀体系）均使用 **UltraCode `v1.0.0`** 辅助开发与构建完成。
@@ -31,7 +31,7 @@
 
 ### 核心特性
 
-- **单一命令与零前置安装**：唯一命令 `ultracode` 与官方 `opencode` 参数和子命令完全互通；安装脚本与 `ultracode upgrade` 会自动检测并安装或更新官方 OpenCode V2（`v2.3.2+`，已验证兼容 `v2.4+`）。
+- **用 `ultracode` 启动**，可以直接传入 OpenCode 的参数和子命令。安装脚本和 `ultracode upgrade` 会安装或更新官方 OpenCode V2（最低 `v2.3.2`）。
 - **全端实时同步体验**：内嵌 `ultracode-conversation` 多触点插件包，打通 Server RPC、TUI 命令面板、OpenCode Desktop（输入框上方 `UltraCode` 胶囊支持双开关与会话目标一键暂停/继续/清除，及 `Settings → UltraCode` 设置页）及网页/手机端（`/goal`、`/review`、`/setup-models`、`/approvals` 与 `/direction`）。
 - **双主角色与五位后台专家**：可逆收起重叠原生模式，按 `Shift+Tab` 直接在默认总控 `UltraBuild` 与只读规划 `UltraPlan` 之间切换，后台自动调度 `librarian`、`architect`、`implementer`、`reviewer` 与 `visual-evaluator`（支持通过 `ultracode setup-models` 或 `/setup-models` 一键配置多档角色模型偏好）。
 - **证据门禁目标引擎与断点恢复**：统一 `/goal` 与会话里程碑引擎，结合工作区确定性证据校验、上下文压缩目标锚定与停滞熔断保护，中断或重启后安全暂停并可随时恢复；同时内置支持 `--worktree` 与 `--init` 的跨平台 `ultracode ralph run`。
@@ -42,6 +42,8 @@
 </div>
 
 ## 快速开始
+
+**当前源码适配 OpenCode 和插件 SDK `2.6.7`**。已发布的 1.4.1 仍使用旧版桌面插件。使用源码构建版时，切换 OpenCode 版本后运行 `ultracode sync`，即可匹配对应的插件格式。桌面端可能会提示确认插件权限。Web 和远程服务器上的图形插件需要 OpenCode 2.6.6 或更高版本。
 
 ### 1. 一条命令安装
 

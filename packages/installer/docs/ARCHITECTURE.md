@@ -1,6 +1,6 @@
 # Installer 架构
 
-`ultracode` 是唯一用户入口，核心实现分布在 `packages/installer/src/` 下 17 个模块，并与 `packages/plugin-gui/` 及 `packages/config/` 协同构建：
+`ultracode` 是唯一用户入口，核心实现分布在 `packages/installer/src/` 下的模块，并与 `packages/plugin-gui/` 及 `packages/config/` 协同构建：
 
 - `bin.ts`：独立可执行入口（无条件调用 `dispatch`，避免 Windows 单文件编译下 `import.meta.main` 为 `false` 的运行时陷阱）。
 - `cli.ts`：统一 CLI 路由（内置 `apply/sync`、`doctor`、`setup-models`、`upgrade/update/up`、`desktop`、`uninstall`、`ralph`、`_mcp`、`version`、`help`，其余全部透传至官方 `opencode`）。
@@ -16,6 +16,7 @@
 - `runtime.ts`：读取 `packages/config/upstream-baseline.json` 中的固定归档 URL、SHA-256 与 Playwright MCP 版本，使用 Bun 原生 `fetch()` 下载 Superpowers / Ralph 归档，并通过内嵌 Bun 子进程管理 Playwright 与无头浏览器。
 - `release.ts`：6 平台资产解析、Bun `fetch()` 下载、SHA-256 校验与 Windows 无锁二进制自更新。
 - `opencode.ts`：跨平台查找官方 `opencode`、零前置自动安装/静默升级回退、基于 `upstream-baseline.json` 的 V2 契约底线校验（`>= 2.3.2` 且 `< 3.0.0`，对 `v2.4+` 零误报警告）与 CLI 透传。
-- `assets.ts`：将主/子角色、多触点对话插件（`package.json`、`rpc.js`、`goal-gate.js`、`onboarding.js`、`server.js`、`settings.js`、`tui.tsx`、`gui-experimental.cjs`）、Ralph 模板及 Project.Projects 规范/playbooks 内嵌进单一二进制。
+- `assets.ts`：将主/子角色、多触点对话插件（`package.json`、`rpc.js`、`goal-gate.js`、`onboarding.js`、`server.js`、`settings.js`、`tui.tsx`、`gui/` 及兼容旧版的 `gui-experimental.cjs`）、Ralph 模板及 Project.Projects 规范/playbooks 内嵌进单一二进制。
+- `guiContract(version)` 选择旧版 CJS、1.21 或 1.22 契约。先写入资源再发布导出。检测到本地冲突时保留原入口所依赖的文件。`doctor` 校验导出路径及 2.6+ 注册表中的 server、tui、gui、rpc 能力。
 - `paths.ts`：解析 Linux/macOS XDG 与 Windows `LOCALAPPDATA` 原生路径。
 - `fs.ts`：跨平台原子写入、SHA-256、安全文件名备份与 Windows `.old` 重命名替换原语。
