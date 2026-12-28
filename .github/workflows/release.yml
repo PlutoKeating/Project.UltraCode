@@ -34,18 +34,22 @@ jobs:
         env:
           ULTRACODE_RELEASE_VERSION: ${{ env.RELEASE_TAG }}
         run: |
+          test "${RELEASE_TAG#v}" = "$(bun -p 'require("./package.json").version')"
           bun run packages/installer/scripts/build.ts --release
-          cd packages/installer/dist
+          # Canary tests can leave an ultracode-current build in dist.
+          mkdir release-assets
           for f in ultracode-linux-x64 ultracode-linux-arm64 ultracode-darwin-x64 ultracode-darwin-arm64 ultracode-windows-x64.exe ultracode-windows-arm64.exe; do
-            test -s "$f"
-            test -s "$f.sha256"
+            test -s "packages/installer/dist/$f"
+            test -s "packages/installer/dist/$f.sha256"
+            cp "packages/installer/dist/$f" "packages/installer/dist/$f.sha256" release-assets/
           done
+          cd release-assets
           test "$(./ultracode-linux-x64 version)" = "${RELEASE_TAG#v}" || test "$(./ultracode-linux-x64 version)" = "$RELEASE_TAG"
           sha256sum -c *.sha256
       - uses: actions/attest@v4
         with:
-          subject-path: packages/installer/dist/ultracode-*
+          subject-path: release-assets/ultracode-*
       - name: Publish complete release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$RELEASE_TAG" packages/installer/dist/ultracode-* --verify-tag --title "UltraCode $RELEASE_TAG" --generate-notes
+        run: gh release create "$RELEASE_TAG" release-assets/ultracode-* --verify-tag --title "UltraCode $RELEASE_TAG" --generate-notes

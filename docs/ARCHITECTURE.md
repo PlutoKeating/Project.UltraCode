@@ -68,7 +68,9 @@ UltraCode 在 `<config>/ultracode/conversation/` 安装单一多触点插件包�
 
 `website/` 使用 Astro Starlight 构建覆盖联合国 6 种官方语言（默认根路径 `/` 为英文 `en`，以及 `/zh/`、`/ar/` RTL、`/fr/`、`/ru/`、`/es/`）的多语言官网与文档站点，`sync-content.mjs` 将 `scripts/install.sh` 与 `scripts/install.ps1` 同步至 `website/public/` 并自动构建 `/llms.txt` 与 `/llms-full.txt`；`scripts/generate-brand-assets.ts` 基于统一多语言文案生成 `docs/assets/{en,zh,ar,fr,ru,es}/` 下的 18 张本地化独立 SVG 图表与 `website/public/og-card*.png` 社交分享卡片，整体由 Cloudflare Workers Static Assets 发布至 `https://ultracode.plutokeating.beer/`。
 
-`packages/installer/scripts/build.ts --release` 先构建 `packages/plugin-gui`，再由单个 Linux Runner 交叉编译 6 个目标（`linux-x64`、`linux-arm64`、`darwin-x64`、`darwin-arm64`、`windows-x64.exe`、`windows-arm64.exe`），生成 `.sha256` 与 GitHub Artifact Attestations 并发布 Release。
+`main` 的推送触发网站部署和三系统 CI。CLI 正式发布单独触发 `.github/workflows/release.yml`，使用与根目录 `package.json` 版本相符的稳定标签。
+
+`packages/installer/scripts/build.ts --release` 先构建 `packages/plugin-gui`，再由单个 Linux Runner 交叉编译 6 个目标（`linux-x64`、`linux-arm64`、`darwin-x64`、`darwin-arm64`、`windows-x64.exe`、`windows-arm64.exe`）。工作流将六个二进制及各自的 `.sha256` 复制到独立的 `release-assets/` 目录，验证版本和校验值，再为这 12 项生成 GitHub 构建证明并上传到 Release。测试生成的 `ultracode-current` 留在构建目录内。
 
 ## 7. 上游看护体系（Upstream Stewardship）
 
