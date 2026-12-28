@@ -88,3 +88,9 @@
 ## v0.1.0 - 2026-11-22
 
 First stable release.
+
+- [Add fresh-context Ralph long-run workflow](https://github.com/PlutoKeating/Project.UltraCode/commit/0fe3bb84540c1666eaf8c090c2b746cfdc6eeae1)
+- [Add native Gemini role orchestration for OpenCode](https://github.com/PlutoKeating/Project.UltraCode/commit/a5c42013e5392d201a9824d7c4a31651eada735f)
+- [Add provider-neutral standalone installer and release pipeline](https://github.com/PlutoKeating/Project.UltraCode/commit/2a657a1b93526ca17d558e7d42b03f62fb45a127)
+- [Complete independent visual QA and delivery validation](https://github.com/PlutoKeating/Project.UltraCode/commit/9954cb9fbdedcb1193b6195d76441890a793b68a)
+- [Integrate Superpowers engineering discipline](https://github.com/PlutoKeating/Project.UltraCode/commit/3adfd1fdeff8fc777bc7960c61f16eb4c424cf36)
