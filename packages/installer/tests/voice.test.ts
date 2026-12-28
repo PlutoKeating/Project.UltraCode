@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { resolvePaths } from "../src/paths";
 import { assetsFor } from "../src/assets";
 
@@ -162,8 +163,8 @@ test("an older TUI without the storage contract still loads existing commands wi
 test("the pinned OpenCode SDK lists voice models and unwraps the transcription HTTP envelope", async () => {
   // Exercise the client used by the actual plugin SDK, with the network replaced.
   const manifest = new URL("../../plugin-gui/package.json", import.meta.url);
-  const sdk = import.meta.resolve("@opencode/plugin/tui", manifest.href);
-  const { OpenCode } = await import(import.meta.resolve("@opencode/client", sdk));
+  const sdk = import.meta.resolve("@opencode/plugin/tui", fileURLToPath(manifest));
+  const { OpenCode } = await import(import.meta.resolve("@opencode/client", fileURLToPath(sdk)));
   const calls: unknown[] = [];
   const client = OpenCode.make({
     baseUrl: "https://fixture.invalid",
