@@ -11,7 +11,40 @@ export default Plugin.define({
     const controls = { permissions: "Command approvals", direction: "Direction questions" }
     const [goals, setGoals] = createSignal({})
     const [voice, setVoice] = createSignal("")
-    const stopVoice = setupVoice(ctx, OpenTui.Audio, setVoice)
+    const stopVoice = setupVoice(ctx, OpenTui.Audio, setVoice, {
+      progress(title, cancel) {
+        const [step, update] = createSignal({})
+        let open = true
+        ctx.ui.dialog.show(() => (
+          <box flexDirection="column" paddingLeft={4} paddingRight={4} paddingBottom={1} gap={1}>
+            <box flexDirection="row" justifyContent="space-between">
+              <text fg={ctx.theme.text.base}>{title}</text>
+              <text fg={ctx.theme.text.muted}>esc</text>
+            </box>
+            <text fg={ctx.theme.text.base}>{step().name}</text>
+            <Show when={step().percent !== undefined}>
+              <text fg={ctx.theme.text.muted}>
+                <span style={{ fg: ctx.theme.text.base }}>{"━".repeat(Math.floor(step().percent / 5))}</span>
+                {"─".repeat(20 - Math.floor(step().percent / 5)) + " " + step().percent + "%"}
+              </text>
+            </Show>
+          </box>
+        ), () => {
+          if (open) cancel()
+          open = false
+        })
+        return {
+          update(name, percent) {
+            if (step().name !== name || step().percent !== percent) update({ name, percent })
+          },
+          close() {
+            if (!open) return
+            open = false
+            ctx.ui.dialog.clear()
+          },
+        }
+      },
+    })
 
     const applyState = (state) => {
       if (state && typeof state === "object" && state.goals && typeof state.goals === "object") {

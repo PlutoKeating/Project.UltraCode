@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { apply, doctor, uninstall } from "../src/install";
 import { sha256 } from "../src/fs";
 import { resolvePaths, type Paths } from "../src/paths";
@@ -613,4 +613,34 @@ test("a preserved voice file blocks a broken reinstall before any unmanaged entr
   expect(await doctor(paths)).toEqual([]);
   await uninstall(paths);
   await expect(readFile(join(plugin, "tui.tsx"))).rejects.toThrow();
+});
+
+test("a customized pre-setup decoder cannot be mixed with a new voice entrypoint on upgrade", async () => {
+  await apply(paths, { runtime: false });
+  const prefix = "ultracode/conversation/";
+  const manifest = JSON.parse(await readFile(paths.manifest, "utf8"));
+  const previous = {
+    "voice.js": 'export { prepareLocal } from "./voice-local.js"',
+    "voice-local.js": 'export const prepareLocal = "old"',
+    "tui.tsx": 'export { prepareLocal } from "./voice.js"',
+  };
+  for (const [name, content] of Object.entries(previous)) {
+    await writeFile(join(paths.config, prefix + name), content);
+    manifest.files[prefix + name] = sha256(content);
+  }
+  for (const name of ["voice-download.js", "voice-setup.js"]) {
+    await rm(join(paths.config, prefix + name));
+    delete manifest.files[prefix + name];
+  }
+  await writeFile(paths.manifest, JSON.stringify(manifest));
+  const decoder = join(paths.config, prefix + "voice-local.js");
+  await writeFile(decoder, previous["voice-local.js"] + "\n// personal change");
+  const report = await apply(paths, { runtime: false });
+  expect(report.conflicts).toContain(prefix + "voice-local.js (locally modified)");
+  const entry = join(paths.config, prefix + "voice.js");
+  expect((await import(pathToFileURL(entry).href)).prepareLocal).toBe("old");
+  await expect(readFile(join(paths.config, prefix + "voice-setup.js"))).rejects.toThrow();
+  await rm(decoder);
+  expect((await apply(paths, { runtime: false })).conflicts).toEqual([]);
+  expect(await readFile(entry, "utf8")).toContain("setupLocal");
 });

@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { readFile } from "node:fs/promises";
 import { setImmediate as settle } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { resolvePaths } from "../src/paths";
 import { assetsFor } from "../src/assets";
 
@@ -48,8 +49,11 @@ function setup() {
     },
   };
   const Audio = { create() { throw new Error("Unexpected microphone request"); }, prototype: { openCapture() {} } };
-  const local = { async configure() { return { kind: "local", file: "/offline/model.bin" }; } };
-  const mount = () => setupVoice(ctx, Audio, () => {}, local);
+  const local = {
+    async configure() { return { kind: "local", file: "/offline/model.bin" }; },
+    async install() { return { selection: { kind: "local", managed: true, file: "/offline/model.bin" }, device: "Mock GPU" }; },
+  };
+  const mount = (options = {}) => setupVoice(ctx, Audio, () => {}, { ...local, ...options });
   const configure = async () => commands.find((command) => command.slash?.name === "voice").run();
   return { ctx, state, mount, configure, log, answers, storage, writes, notices, selections, confirmations, keyInput };
 }
@@ -76,7 +80,7 @@ test("choosing the destination and exact model once is sufficient, dismissing th
   h.answers.push("opencode", undefined);
   await h.configure();
   expect(h.writes).toEqual([]);
-  expect(h.selections[1].title).toMatch(/audio.*OpenCode/i);
+  expect(h.selections[1].title).toMatch(/audio.*OpenCode|OpenCode.*音频/i);
   expect(h.selections[1].options[0].title).toContain("example/dictate");
   expect(h.log).toEqual([{ types: ["transcription", "chat"] }]);
   h.answers.push("opencode", model);
@@ -99,6 +103,12 @@ test("local setup never queries a provider even when remote choices are availabl
   await h.configure();
   expect(h.log).toEqual([]);
   expect(h.state.selection.kind).toBe("local");
+  expect(h.state.selection.managed).toBe(true);
+  expect(h.selections).toHaveLength(1);
+  expect(h.notices.at(-1).message).toContain("Mock GPU");
+  h.answers.push("custom");
+  await h.configure();
+  expect(h.state.selection.managed).toBeUndefined();
   dispose();
 });
 
@@ -133,7 +143,7 @@ test("installation embeds every imported voice module without an external plugin
   const assets = await assetsFor(resolvePaths({ HOME: "/virtual" }));
   const root = "ultracode/conversation/";
   const files = new Map(assets.map((asset) => [asset.target, asset.content]));
-  for (const file of ["voice.js", "voice-audio.js", "voice-input.js", "voice-local.js", "voice-devices.js"]) {
+  for (const file of ["voice.js", "voice-audio.js", "voice-input.js", "voice-local.js", "voice-devices.js", "voice-setup.js", "voice-download.js"]) {
     expect(files.get(root + file)).toBe(await readFile(new URL(file, moduleUrl), "utf8"));
   }
   expect(files.get(root + "tui.tsx")).toContain("setupVoice(");
@@ -310,5 +320,98 @@ test("one hold feeds the SDK disjoint WAVs, inserts before release and drains th
   expect(h.notices).toEqual([]);
   expect(statuses.at(-1)).toBe("");
   expect(draft).toBe("首壹贰贰贰贰贰贰尾");
+  dispose();
+});
+
+test("an interrupted setup preserves the previous model, even if a worker finishes after Esc or teardown", async () => {
+  for (const mode of ["cancel", "dispose", "failure"]) {
+    const h = setup();
+    h.state.selection = selected;
+    const stop = Promise.withResolvers<() => void>();
+    const complete = Promise.withResolvers<any>();
+    const events: string[] = [];
+    const dispose = h.mount({
+      progress(_title: string, cancel: () => void) {
+        stop.resolve(cancel);
+        return { close() { events.push("close"); }, update() { events.push("step"); } };
+      },
+      install(signal: AbortSignal, progress: (name: string) => void) {
+        signal.addEventListener("abort", () => events.push("cancel"));
+        progress("devices");
+        return complete.promise;
+      },
+    });
+    h.answers.push("local");
+    const action = h.configure();
+    const cancel = await stop.promise;
+    await h.configure();
+    expect(h.selections).toHaveLength(1);
+    if (mode === "dispose") dispose();
+    if (mode === "cancel") cancel();
+    if (mode === "failure") complete.reject(Object.assign(new Error("private_details"), { code: "network" }));
+    else complete.resolve({ selection: { kind: "local" }, device: "CPU" });
+    await action;
+    expect(events).toEqual(mode === "failure" ? ["step", "close"] : ["step", "cancel", "close"]);
+    expect(h.writes).toEqual([]);
+    expect(h.state.selection).toEqual(selected);
+    expect(h.notices.length).toBe(mode === "failure" ? 1 : 0);
+    expect(JSON.stringify(h.notices)).not.toContain("private_details");
+    if (mode !== "dispose") dispose();
+  }
+});
+
+test("when OpenCode reconciles objects in place a removed managed cache can be replaced without restart", async () => {
+  const h = setup();
+  h.state.selection = { kind: "local", managed: true, binary: resolve("gone/whisper-cli"), file: resolve("gone/model.bin") };
+  // Model the stable identity of the Solid store's reconciled selection.
+  Object.assign(h.ctx.storage, { store: () => [h.state, (write: (draft: any) => void) => {
+    const next: any = {};
+    write(next);
+    for (const key in h.state.selection) delete h.state.selection[key];
+    Object.assign(h.state.selection, next.selection);
+  }] });
+  const dispose = h.mount({ install: async () => ({
+    selection: { kind: "local", managed: true, binary: resolve("restored/whisper-cli"), file: resolve("restored/model.bin") },
+    device: "CPU",
+  }) });
+  h.answers.push("local", "off", undefined);
+  await h.configure();
+  expect(h.notices.at(-1).message).toContain("CPU");
+  expect(h.notices.at(-1).variant).toBe("warning");
+  await h.configure();
+  await h.configure();
+  expect(h.selections.map((item) => item.current)).toEqual([undefined, "local", "off"]);
+  dispose();
+});
+
+test("the first hold offers just local and cloud, saves once, and leaves the existing draft intact", async () => {
+  const h = setup();
+  let draft = "开头";
+  const editor = {
+    traits: { owner: "opencode", role: "prompt" },
+    editBuffer: { cellOffsetToStringIndex: (n: number) => n },
+    get plainText() { return draft; },
+    get logicalCursor() { return { row: 0, col: draft.length }; },
+    get cursorOffset() { return draft.length; },
+    deleteRange(_row: number, col: number) { draft = draft.slice(0, col); },
+  };
+  Object.assign(h.ctx.renderer, { currentFocusedEditor: editor });
+  Object.assign(h.ctx.keymap, { mode: { current: () => "base" } });
+  Object.assign(h.ctx.ui, { router: { current: () => ({ type: "home" }) } });
+  const dispose = h.mount();
+  const key = { name: "space", preventDefault() {}, stopPropagation() {} };
+  h.answers.push("local");
+  h.keyInput.emit("keypress", key);
+  draft += " ";
+  h.keyInput.emit("keypress", { ...key, repeated: true });
+  expect(h.selections.length).toBe(0);
+  h.keyInput.emit("keyrelease", key);
+  await settle();
+  expect(h.selections).toHaveLength(1);
+  expect(h.selections[0].options.map((opt: any) => opt.value)).toEqual(["local", "opencode"]);
+  expect(h.confirmations).toEqual([]);
+  expect(h.log).toEqual([]);
+  expect(h.writes).toHaveLength(1);
+  expect(draft).toBe("开头");
   dispose();
 });
