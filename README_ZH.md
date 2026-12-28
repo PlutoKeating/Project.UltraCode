@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://ultracode.plutokeating.beer/zh/">
-  <img src="./docs/assets/zh/hero-banner.svg" alt="UltraCode v1.5.0 — 说清目标，稳妥交付" width="100%" />
+  <img src="./docs/assets/zh/hero-banner.svg" alt="UltraCode v1.6.0 — 说清目标，稳妥交付" width="100%" />
 </a>
 
 <br />
 
-[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-v1.5.0-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
+[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-v1.6.0-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
 [![官方网站](https://img.shields.io/badge/%E5%AE%98%E6%96%B9%E7%BD%91%E7%AB%99-ultracode.plutokeating.beer-bae6fd?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/zh/)
 [![支持平台](https://img.shields.io/badge/%E6%94%AF%E6%8C%81%E5%B9%B3%E5%8F%B0-macOS%20%7C%20Linux%20%7C%20Windows-d4d4d4?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/zh/docs/install-desktop/)
 [![辅助构建](https://img.shields.io/badge/%E8%BE%85%E5%8A%A9%E6%9E%84%E5%BB%BA-UltraCode%20v1.0.0-e5a03d?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/tag/v1.0.0)
@@ -18,7 +18,7 @@
 
 </div>
 
-**UltraCode（`v1.5.0`）** 是面向官方 **OpenCode V2** 的模型与服务商中立增强层，聚焦 **Goal Engineering（目标工程）**——让你用自然语言说清受众、核心行为与验收标准，把前置调研确认、多角色分工实现、独立代码复核与真实浏览器页面检查串联为稳定闭环，原生支持 **macOS、Linux 与 Windows**，打通 **终端（TUI）、桌面端（Desktop）、网页端（Web）与手机端（Mobile）**。
+**UltraCode（`v1.6.0`）** 是面向官方 **OpenCode V2** 的模型与服务商中立增强层，聚焦 **Goal Engineering（目标工程）**——让你用自然语言说清受众、核心行为与验收标准，把前置调研确认、多角色分工实现、独立代码复核与真实浏览器页面检查串联为稳定闭环，原生支持 **macOS、Linux 与 Windows**，打通 **终端（TUI）、桌面端（Desktop）、网页端（Web）与手机端（Mobile）**。
 
 > [!NOTE]
 > **自举开发与构建说明**：UltraCode `v1.3.0` 正式版（涵盖 OpenCode `v2.4+` 全面对齐、持久化里程碑续跑与上游看护金丝雀体系）均使用 **UltraCode `v1.0.0`** 辅助开发与构建完成。
@@ -43,7 +43,7 @@
 
 ## 快速开始
 
-**UltraCode 1.5.0 已适配 OpenCode 和插件 SDK `2.6.7`**。旧版用户运行 `ultracode upgrade` 即可升级。如果单独切换了 OpenCode 版本，请运行 `ultracode sync` 匹配插件格式。完成后重启客户端。桌面端可能会提示确认插件权限。Web 和远程服务器上的图形插件需要 OpenCode 2.6.6 或更高版本。
+**UltraCode 1.6.0 已适配 OpenCode 和插件 SDK `2.6.7`**。旧版用户运行 `ultracode upgrade` 即可升级。如果单独切换了 OpenCode 版本，请运行 `ultracode sync` 匹配插件格式。完成后重启客户端。桌面端可能会提示确认插件权限。Web 和远程服务器上的图形插件需要 OpenCode 2.6.6 或更高版本。
 
 ### 1. 一条命令安装
 
@@ -71,7 +71,7 @@ ultracode pair      # 生成配对链接与二维码，接入浏览器或手机�
 ```
 
 - **切换主角色**：默认进入 `UltraBuild`；按 `Shift+Tab` 切换至纯只读规划角色 `UltraPlan`。
-- **[终端听写](https://ultracode.plutokeating.beer/zh/docs/install-terminal/#按住空格听写)** 适用于 UltraCode 1.5.0 和 OpenCode 2.6.7。用 `/voice` 选择本机 `whisper-cli`（默认仅用 GPU）或 OpenCode 中支持音频的模型。按住空格说话，松开后文字插入原光标处。按 `Esc` 取消，按 `Enter` 发送。
+- **[终端听写](https://ultracode.plutokeating.beer/zh/docs/install-terminal/#按住空格听写)** 适用于 UltraCode 1.6.0 和 OpenCode 2.6.7。首次用 `/voice` 选择录音去向和模型。按住空格说话，文字会逐段出现在光标处，单次听写没有固定时限。本机 `whisper-cli`（默认仅用 GPU）会边听边修订当前句。通过 OpenCode 听写时，录音会分段发给所选模型，可能按段计费。松开收尾，`Esc` 停止并保留已显示的文字，按 `Enter` 才发送消息。
 - **实时切换双开关**：通过 OpenCode Desktop 输入框上方 **UltraCode** 胶囊、`Settings → UltraCode`、TUI 命令面板，或在网页/手机端输入 `/approvals`、`/direction`，实时切换 **命令审批**（默认 `auto`）与 **方向确认**（默认 `manual`）。
 
 ## 常用命令参考

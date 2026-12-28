@@ -64,11 +64,11 @@ Si la ruta es incorrecta, la abriste en otro sitio: sal y vuelve a abrirla en el
 
 ## Mantén pulsada la barra espaciadora para dictar
 
-Con UltraCode 1.5.0 puedes dictar mensajes y respuestas de texto libre en la terminal de OpenCode 2.6.7. Si usas una versión anterior de UltraCode, ejecuta `ultracode upgrade` y reinicia el cliente de terminal. La primera vez, mantén pulsada la barra espaciadora y suéltala, o escribe `/voice`. Elige el destino de las grabaciones. El micrófono se mantiene apagado hasta que confirmes con **Allow**.
+UltraCode 1.6.0 permite el dictado continuo de mensajes y respuestas de texto libre en la terminal de OpenCode 2.6.7. Si usas una versión anterior, ejecuta `ultracode upgrade` y reinicia el cliente. La primera vez, mantén pulsada la barra espaciadora y suéltala, o escribe `/voice`. Elige el destino del audio y el modelo que quieras usar. UltraCode recuerda ambas opciones.
 
-- Con **On this device**, el audio se queda en tu equipo. Prepara una versión de `whisper-cli` con soporte para GPU (whisper.cpp 1.9.6 o compatible) y un modelo GGML multilingüe en formato `.bin`. La opción predeterminada **GPU only** prueba primero la tarjeta gráfica dedicada y luego la integrada. Solo **GPU first** permite usar la CPU como último recurso.
-- Con **Through OpenCode**, elige un modelo de transcripción o de chat con entrada de audio que ya tengas habilitado. Las grabaciones se envían a tu servidor de OpenCode y al proveedor elegido. Puede haber cargos.
+- Con **On this device**, el audio se queda en tu equipo. Whisper transcribe por segmentos y ajusta la frase en curso mientras hablas. Prepara una versión de `whisper-cli` con soporte para GPU (whisper.cpp 1.9.6 o compatible) y un modelo GGML multilingüe en formato `.bin`. La opción predeterminada **GPU only** prueba primero la tarjeta gráfica dedicada y luego la integrada. Solo **GPU first** permite usar la CPU como último recurso.
+- Con **Through OpenCode**, elige un modelo de transcripción o de chat con entrada de audio que ya tengas habilitado. Mientras mantienes pulsada la barra espaciadora, el audio se envía por segmentos a tu servidor de OpenCode y al proveedor elegido. Cada solicitud puede generar un cargo.
 
-Mantén pulsada la barra espaciadora y espera a ver **Listening** o **REC** para hablar. Suéltala antes de 60 segundos para insertar el texto donde estaba el cursor. Un toque breve inserta un espacio. Pulsa `Esc` para cancelar o revisa el texto y pulsa `Enter` para enviarlo. Usa `/voice` para cambiar la configuración o elige **Off** para desactivar el dictado.
+Mantén pulsada la barra espaciadora y espera a ver **Listening** o **REC** para hablar. El texto aparece en el cursor mientras hablas, sin límite de tiempo fijo. Suéltala para terminar el último segmento. Pulsa `Esc` para detener el dictado y conservar el texto visible. Revísalo y pulsa `Enter` para enviarlo. Un toque breve inserta un espacio. Usa `/voice` para cambiar la configuración o elige **Off** para desactivar el dictado.
 
 La terminal necesita repetición de teclas o eventos de teclado avanzados. La aplicación de escritorio sigue usando Hex.

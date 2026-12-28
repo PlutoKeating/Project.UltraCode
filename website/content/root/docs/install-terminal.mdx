@@ -64,11 +64,11 @@ Installed? Continue with [Terminal mode without fear](/docs/tutorial-terminal/).
 
 ## Hold Space to dictate
 
-UltraCode 1.5.0 lets you dictate prompts and free-text answers in the OpenCode 2.6.7 terminal. If you have an earlier UltraCode release, run `ultracode upgrade` and restart the terminal client. On first use, hold and release Space or run `/voice` to choose where recordings go. The mic stays off until you select **Allow**.
+UltraCode 1.6.0 supports continuous dictation for prompts and free-text answers in the OpenCode 2.6.7 terminal. On older releases, run `ultracode upgrade` and restart the terminal client. On first use, hold and release Space or run `/voice`. Choose where audio goes and which model to use. UltraCode remembers both settings.
 
-- **On this device** keeps audio local. You need a GPU build of `whisper-cli` (whisper.cpp 1.9.6 or compatible) and a multilingual GGML `.bin` model. **GPU only** (default) tries dedicated graphics before integrated graphics. Choose **GPU first** to allow the CPU as a last resort.
-- **Through OpenCode** lets you choose an enabled transcription or audio chat model. Recordings go to your OpenCode server and the selected provider. Charges may apply.
+- **On this device** keeps audio local. Whisper transcribes in segments and revises the current sentence as you speak. You need a GPU build of `whisper-cli` (whisper.cpp 1.9.6 or compatible) and a multilingual GGML `.bin` model. **GPU only** (default) tries dedicated graphics before integrated graphics. Choose **GPU first** to allow the CPU as a last resort.
+- **Through OpenCode** uses an enabled transcription or audio chat model you select. While you hold Space, audio goes to your OpenCode server and the selected provider in segments. Each request may incur a charge.
 
-Hold Space and wait for **Listening** or **REC** before speaking. Release within 60 seconds to insert text at the original cursor position. A tap types a space. Press `Esc` to cancel. Review the text and press `Enter` to send. Use `/voice` to change settings or select **Off**.
+Hold Space and wait for **Listening** or **REC** before speaking. Text appears at the cursor as you speak, with no fixed time limit. Release to finish the last segment. Press `Esc` to stop and keep the text already visible. Review it and press `Enter` to send. A tap types a space. Use `/voice` to change settings or select **Off**.
 
 Your terminal needs key repeat or enhanced keyboard events. Desktop continues to use Hex.

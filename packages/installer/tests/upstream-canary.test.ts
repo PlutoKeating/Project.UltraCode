@@ -420,10 +420,10 @@ describe("live host canary in isolated temp HOME", () => {
     const paths = ["plugin.toml", "init.js", ...["ar", "en", "es", "fr", "ru", "zh"].map((lang) => "locales/" + lang + ".json")];
     const payload = { data: { files: paths.map((path) => ({
       path, content: path === "plugin.toml"
-        ? 'id = "ultracode"\nname = "UltraCode"\nversion = "1.5.0"\nentry = "init.js"\ncontract = "1.22"\ncapabilities = ["server-rpc"]'
+        ? 'id = "ultracode"\nname = "UltraCode"\nversion = "1.6.0"\nentry = "init.js"\ncontract = "1.22"\ncapabilities = ["server-rpc"]'
         : path === "init.js" ? "module.exports = plugin.defineWindow(() => {})" : '{"pill.permissions":"Auto-approve"}',
     })) } };
-    const state = { output: { version: "1.5.0", direction: "manual", permissions: "auto", checkpoints: {}, goals: {} } };
+    const state = { output: { version: "1.6.0", direction: "manual", permissions: "auto", checkpoints: {}, goals: {} } };
     expect(guiCanaryIssues(payload, state)).toEqual([]);
     expect(guiCanaryIssues({ data: {} }, state)).toContain("missing GUI file init.js");
     expect(guiCanaryIssues(payload, { output: {} })).toContain("invalid ultracode.getState");

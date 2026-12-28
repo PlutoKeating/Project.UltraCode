@@ -64,11 +64,11 @@ import CommandBlock from "@tutorials/CommandBlock.astro";
 
 ## 按住空格听写
 
-使用 UltraCode 1.5.0，可以在 OpenCode 2.6.7 终端中听写消息和自填答案。旧版用户请先运行 `ultracode upgrade`，再重启终端客户端。首次按住再松开空格，或输入 `/voice`，选择录音去向。选 **Allow** 确认后才能录音。
+UltraCode 1.6.0 支持在 OpenCode 2.6.7 终端连续听写消息和自填答案。旧版用户请运行 `ultracode upgrade`，再重启终端客户端。首次长按并松开空格，或输入 `/voice`，选择录音去向和具体模型。UltraCode 会记住这两项设置。
 
-- 选 **On this device**，录音留在本机。需备好 GPU 版 `whisper-cli`（whisper.cpp 1.9.6 或兼容版）和多语 GGML 模型（`.bin`）。默认的 **GPU only** 先试独显，再试核显。只有选 **GPU first** 才允许最后尝试 CPU。
-- 选 **Through OpenCode**，从已启用的转写模型或支持音频输入的聊天模型中选一个。录音会发给 OpenCode 服务器和所选模型的提供方，可能产生费用。
+- 选 **On this device**，录音留在本机。Whisper 分段转写，边听边修订当前句。需备好 GPU 版 `whisper-cli`（whisper.cpp 1.9.6 或兼容版）和多语 GGML 模型（`.bin`）。默认 **GPU only** 先试独显，再试核显。只有选 **GPU first** 才允许最后尝试 CPU。
+- 选 **Through OpenCode**，选择已启用的转写模型或支持音频的聊天模型。按住空格期间，录音就会分段发给 OpenCode 服务器和所选模型的提供方，可能按请求计费。
 
-按住空格，看到 **Listening** 或 **REC** 再说话。请在 60 秒内松开，文字会插入原光标处。短按仍输入空格。按 `Esc` 取消，确认文字后按 `Enter` 发送。用 `/voice` 改设置，选 **Off** 关闭听写。
+按住空格，看到 **Listening** 或 **REC** 再说话。文字会逐段出现在光标处，单次听写没有固定时限。松开空格后完成最后一段。按 `Esc` 停止听写，保留已显示的文字。检查后按 `Enter` 才发送。短按仍输入空格。用 `/voice` 改设置，选 **Off** 关闭听写。
 
 终端需要支持按键自动重复或增强键盘事件。桌面端继续使用 Hex。
