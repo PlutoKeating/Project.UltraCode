@@ -6,7 +6,7 @@
   "exports": {
     ".": "./server.js",
     "./tui": "./tui.tsx",
-    "./gui-experimental": "./gui-experimental.cjs",
+    "./gui-experimental": "./gui/plugin.toml",
     "./rpc": "./rpc.js"
   }
 }

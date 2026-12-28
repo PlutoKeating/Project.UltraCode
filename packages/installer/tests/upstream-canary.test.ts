@@ -10,6 +10,7 @@ import { resolvePaths } from "../src/paths";
 import type { UpstreamBaseline } from "../src/runtime";
 import {
   formatMarkdownReport,
+  guiCanaryIssues,
   probeUpstreams,
   runLiveHostCanary,
 } from "../../../scripts/check-upstreams";
@@ -415,6 +416,28 @@ describe("upstream-stewardship skill & canary workflow hygiene", () => {
 const realOpencode = await findOpenCode(resolvePaths(process.env));
 
 describe("live host canary in isolated temp HOME", () => {
+  test("checks the actual remote GUI payload and read-only conversation RPC from 2.6.6", () => {
+    const paths = ["plugin.toml", "init.js", ...["ar", "en", "es", "fr", "ru", "zh"].map((lang) => "locales/" + lang + ".json")];
+    const payload = { data: { files: paths.map((path) => ({
+      path, content: path === "plugin.toml"
+        ? 'id = "ultracode"\nentry = "init.js"\ncontract = "1.22"\ncapabilities = ["server-rpc"]'
+        : path === "init.js" ? "module.exports = plugin.defineWindow(() => {})" : '{"pill.permissions":"Auto-approve"}',
+    })) } };
+    const state = { output: { direction: "manual", permissions: "auto", checkpoints: {}, goals: {} } };
+    expect(guiCanaryIssues(payload, state)).toEqual([]);
+    expect(guiCanaryIssues({ data: {} }, state)).toContain("missing GUI file init.js");
+    expect(guiCanaryIssues(payload, { output: {} })).toContain("invalid ultracode.getState");
+    expect(guiCanaryIssues(payload, { output: { ...state.output, direction: "bad" } })).toContain("invalid ultracode.getState");
+    payload.data.files[2]!.content = "not JSON";
+    expect(guiCanaryIssues(payload, state)).toContain("invalid GUI file locales/ar.json");
+    payload.data.files[0]!.content = "bad";
+    expect(guiCanaryIssues(payload, state)).toContain("invalid GUI file plugin.toml");
+    payload.data.files[0]!.content = "";
+    expect(guiCanaryIssues(payload, state)).toContain("missing GUI file plugin.toml");
+    expect(guiCanaryIssues({ data: { files: payload.data.files.slice(0, -1) } }, state)).toContain("missing GUI file locales/zh.json");
+  });
+
+
   test("runLiveHostCanary passes apply + doctor in isolated temp HOME with stubbed opencode", async () => {
     const stubDir = await mkdtemp(join(tmpdir(), "ultracode-canary-stub-"));
     tempDirsToClean.push(stubDir);

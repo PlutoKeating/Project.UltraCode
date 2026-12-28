@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
-import { gui } from "@opencode/plugin/gui/vite";
+import { gui } from "@opencode/plugin-legacy/gui/vite";
 
 export default defineConfig({
   plugins: [

@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-08",
+  "updatedAt": "2026-12-28",
   "opencode": {
     "repo": "anomalyco/opencode",
     "minSupported": "2.3.2",
-    "verifiedRelease": "2.4.5",
+    "verifiedRelease": "2.6.7",
     "pluginSdkPackage": "@opencode/plugin",
-    "pluginSdkVersion": "2.4.5"
+    "pluginSdkVersion": "2.6.7"
   },
   "superpowers": {
     "repo": "obra/superpowers",

@@ -823,7 +823,7 @@ describe("ultracode-conversation durable checkpoints, circuit breaker, and /goal
     const guiCode = await readFile(join(conversationSrcDir, "gui-experimental.cjs"), "utf8");
     const solid = await import(pathToFileURL(join(pluginGuiNodeModules, "solid-js", "dist", "solid.js")).href);
     const guiSdk = await import(
-      pathToFileURL(join(pluginGuiNodeModules, "@opencode", "plugin", "dist", "gui", "index.js")).href
+      pathToFileURL(join(pluginGuiNodeModules, "@opencode", "plugin-legacy", "dist", "gui", "index.js")).href
     );
     const rpcSdk = await import(
       pathToFileURL(join(pluginGuiNodeModules, "@opencode", "plugin", "dist", "rpc.js")).href

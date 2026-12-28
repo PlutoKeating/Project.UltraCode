@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { apply, uninstall } from "../src/install";
+import { apply, doctor, uninstall } from "../src/install";
 import { sha256 } from "../src/fs";
 import { resolvePaths, type Paths } from "../src/paths";
 
@@ -217,6 +217,78 @@ test("installs conversation package, rpc, settings, server, and tui entry points
   await expect(readFile(join(plugin, "gui-experimental.cjs"))).rejects.toThrow();
 });
 
+test("sync switches GUI formats across 2.6, scopes RPC permissions and protects edits on downgrade", async () => {
+  const plugin = join(paths.config, "ultracode/conversation");
+  const gui = join(plugin, "gui");
+  const entry = async () => JSON.parse(await readFile(join(plugin, "package.json"), "utf8")).exports["./gui-experimental"];
+  const version = async (v: string) => {
+    const text = await readFile(paths.opencodeBinary, "utf8");
+    await writeFile(paths.opencodeBinary, text.replace(/v2\.\d+\.\d+/, "v" + v));
+  };
+  await version("2.5.1");
+  await apply(paths, { runtime: false });
+  expect(await entry()).toBe("./gui-experimental.cjs");
+  await version("2.6.7");
+  expect((await doctor(paths)).some((issue) => issue.includes("gui/plugin.toml"))).toBe(true);
+  await apply(paths, { runtime: false });
+  expect(await entry()).toBe("./gui/plugin.toml");
+  await expect(readFile(join(plugin, "gui-experimental.cjs"))).rejects.toThrow();
+  const manifest = async () => Bun.TOML.parse(await readFile(join(gui, "plugin.toml"), "utf8"));
+  expect(await manifest()).toMatchObject({ id: "ultracode", capabilities: ["server-rpc"], entry: "init.js" });
+  expect(await doctor(paths)).toEqual([]);
+  for (const lang of ["en", "zh", "ar", "fr", "ru", "es"]) {
+    const messages = JSON.parse(await readFile(join(gui, "locales", lang + ".json"), "utf8"));
+    expect(messages["command.goal.pause"].length).toBeGreaterThan(0);
+  }
+  expect((await apply(paths, { runtime: false })).conflicts).toEqual([]);
+  await version("2.6.1");
+  expect((await doctor(paths)).some((issue) => issue.includes("gui/plugin.toml"))).toBe(true);
+  await apply(paths, { runtime: false });
+  expect(await manifest()).toMatchObject({ contract: "1.21", capabilities: ["server-write"] });
+  expect(await doctor(paths)).toEqual([]);
+  await version("2.6.4");
+  expect((await doctor(paths)).some((issue) => issue.includes("gui/plugin.toml"))).toBe(true);
+  await apply(paths, { runtime: false });
+  expect((await manifest()).capabilities).toEqual(["server-rpc"]);
+  await writeFile(join(gui, "init.js"), "// my custom GUI");
+  await version("2.4.5");
+  const report = await apply(paths, { runtime: false });
+  expect(await entry()).toBe("./gui-experimental.cjs");
+  expect(report.conflicts).toContain("ultracode/conversation/gui/init.js (legacy, locally modified)");
+  await expect(readFile(join(gui, "plugin.toml"))).rejects.toThrow();
+  expect(await doctor(paths)).toEqual([]);
+  await uninstall(paths);
+  expect(await readFile(join(gui, "init.js"), "utf8")).toBe("// my custom GUI");
+  await expect(readFile(join(plugin, "gui-experimental.cjs"))).rejects.toThrow();
+});
+
+test("sync never exports an unrelated pre-existing desktop script", async () => {
+  const plugin = join(paths.config, "ultracode/conversation");
+  await apply(paths, { runtime: false });
+  await mkdir(join(plugin, "gui"), { recursive: true });
+  await writeFile(join(plugin, "gui/init.js"), "// unrelated");
+  await writeFile(paths.opencodeBinary, (await readFile(paths.opencodeBinary, "utf8")).replace("2.3.2", "2.6.7"));
+  const report = await apply(paths, { runtime: false });
+  expect(report.conflicts).toContain("ultracode/conversation/gui/init.js (pre-existing)");
+  expect(JSON.parse(await readFile(join(plugin, "package.json"), "utf8")).exports["./gui-experimental"]).toBe("./gui-experimental.cjs");
+  expect(await readFile(join(plugin, "gui/init.js"), "utf8")).toBe("// unrelated");
+});
+
+test("a locally modified export cannot be left pointing at a deleted GUI during sync", async () => {
+  const plugin = join(paths.config, "ultracode/conversation");
+  await apply(paths, { runtime: false });
+  const file = join(plugin, "package.json");
+  const custom = JSON.parse(await readFile(file, "utf8"));
+  custom.description = "Local changes";
+  await writeFile(file, JSON.stringify(custom));
+  await writeFile(paths.opencodeBinary, (await readFile(paths.opencodeBinary, "utf8")).replace("2.3.2", "2.6.7"));
+  const report = await apply(paths, { runtime: false });
+  expect(report.conflicts).toContain("ultracode/conversation/package.json (locally modified)");
+  expect(JSON.parse(await readFile(file, "utf8"))).toEqual(custom);
+  expect(await readFile(join(plugin, custom.exports["./gui-experimental"]), "utf8")).toContain("UltraCode");
+  expect((await doctor(paths)).some((issue) => issue.includes("gui-experimental"))).toBe(true);
+});
+
 test("conversation settings resolves ULTRACODE_HOME dynamically and persists getAll/set/toggle", async () => {
   const settingsUrl = new URL("../../config/opencode/conversation/settings.js", import.meta.url).href;
   const settings = await import(settingsUrl);
@@ -320,7 +392,6 @@ test("preserves a byte-identical pack asset across repeated sync and uninstall",
 });
 
 test("doctor reports duplicate runtime identities even when managed files exist", async () => {
-  const { doctor } = await import("../src/install");
   await apply(paths);
   delete process.env.ULTRACODE_SKIP_RUNTIME;
   await writeFakeOpenCode(join(root, "bin"), "duplicate-doctor");
@@ -330,7 +401,6 @@ test("doctor reports duplicate runtime identities even when managed files exist"
 });
 
 test("doctor surfaces OpenCode service error detail when runtime registry command fails", async () => {
-  const { doctor } = await import("../src/install");
   await apply(paths);
   delete process.env.ULTRACODE_SKIP_RUNTIME;
   if (process.platform === "win32") {
@@ -350,7 +420,6 @@ test("doctor surfaces OpenCode service error detail when runtime registry comman
 });
 
 test("doctor falls back to --standalone when managed service port is already in use", async () => {
-  const { doctor } = await import("../src/install");
   await apply(paths);
   delete process.env.ULTRACODE_SKIP_RUNTIME;
   process.env.ULTRACODE_SKIP_BROWSER = "1";
@@ -412,8 +481,27 @@ exit 1
   }
 });
 
+test("doctor detects a dropped 2.6 GUI even if the plugin is active", async () => {
+  const registry = JSON.stringify({ data: [
+    { id: "superpowers", state: { status: "active" } },
+    { id: "ultracode-conversation", state: { status: "active" }, features: { server: true, tui: true, rpc: true } },
+  ] });
+  const replies = {
+    "--version": "opencode v2.6.7",
+    "api get /api/plugin": registry,
+    "api get /api/mcp": '{"data":[]}',
+    "debug agents": "[]",
+  };
+  const stub = process.platform === "win32"
+    ? "@echo off\r\n" + Object.entries(replies).map(([command, output]) => `if "%*"=="${command}" echo ${output}\r\n`).join("")
+    : "#!/bin/sh\n" + Object.entries(replies).map(([command, output]) => `if [ "$*" = "${command}" ]; then echo '${output}'; fi\n`).join("");
+  await writeFile(paths.opencodeBinary, stub);
+  await apply(paths, { runtime: false });
+  delete process.env.ULTRACODE_SKIP_RUNTIME;
+  expect((await doctor(paths)).some((issue) => issue.includes("ultracode-conversation") && issue.includes("gui"))).toBe(true);
+});
+
 test("doctor flags unexpectedly active built-in opencode.goal plugin", async () => {
-  const { doctor } = await import("../src/install");
   await apply(paths);
   delete process.env.ULTRACODE_SKIP_RUNTIME;
   process.env.ULTRACODE_SKIP_BROWSER = "1";

@@ -6,7 +6,7 @@ import { assetTargets, assetsFor } from "./assets";
 import { additions, mergeJsonc, parseJsonc, retire, type Addition } from "./config";
 import { atomicWrite, backup, exists, makeExecutable, readText, sha256 } from "./fs";
 import { readManifest, writeManifest, type InstallManifest } from "./manifest";
-import { assertSupportedOpenCode, findOpenCode, opencodeVersion, run } from "./opencode";
+import { assertSupportedOpenCode, findOpenCode, guiContract, opencodeVersion, run, validGuiManifest } from "./opencode";
 import type { Paths } from "./paths";
 import { components } from "./components";
 import { hasRoleModelOverrides } from "./model-onboarding";
@@ -34,9 +34,13 @@ function ownership(manifest: InstallManifest | null, file: string): Addition[] {
   return manifest.configFile === file ? manifest.owned ?? [] : [];
 }
 
+const conversationPackage = "ultracode/conversation/package.json";
+const guiAsset = (path: string) => path.startsWith("ultracode/conversation/gui/") || path === "ultracode/conversation/gui-experimental.cjs";
+
 export async function apply(paths: Paths, options: { runtime?: boolean } = {}): Promise<ApplyReport> {
   const opencode = (await findOpenCode(paths)) ?? paths.opencodeBinary;
-  assertSupportedOpenCode(await opencodeVersion(opencode));
+  const version = await opencodeVersion(opencode);
+  assertSupportedOpenCode(version);
   await mkdir(paths.config, { recursive: true });
   await mkdir(join(paths.home, "backups"), { recursive: true });
   const previous = await readManifest(paths);
@@ -52,12 +56,13 @@ export async function apply(paths: Paths, options: { runtime?: boolean } = {}): 
   const source = (await exists(file)) ? await readText(file) : "{}";
   const owned = ownership(previous, file);
   const { managed, browser } = await components(paths, parseJsonc(source));
-  const packAssets = await assetsFor(paths, browser);
+  const packAssets = await assetsFor(paths, browser, version);
   const cleaned = retire(source, owned, managed);
   const merged = mergeJsonc(cleaned.text, managed);
   const records = [...cleaned.retained, ...additions(parseJsonc(cleaned.text), parseJsonc(merged.text))];
   if (options.runtime !== false && process.env.ULTRACODE_SKIP_RUNTIME !== "1") await installRuntime(paths);
 
+  let guiConflict = false;
   for (const asset of packAssets) {
     const target = join(paths.config, asset.target);
     const nextHash = sha256(asset.content);
@@ -65,14 +70,17 @@ export async function apply(paths: Paths, options: { runtime?: boolean } = {}): 
     const currentHash = current === null ? null : sha256(current);
     const previousHash = previous?.files[asset.target];
     const userModified = current !== null && currentHash !== previousHash && currentHash !== nextHash;
-    if (userModified && previousHash !== undefined) {
-      conflicts.push(`${asset.target} (locally modified)`);
+    if (userModified) {
+      conflicts.push(`${asset.target} (${previousHash === undefined ? "pre-existing" : "locally modified"})`);
+      if (guiAsset(asset.target) || asset.target === conversationPackage) guiConflict = true;
       continue;
     }
-    if (current !== null && previousHash === undefined) {
-      if (currentHash !== nextHash) conflicts.push(`${asset.target} (pre-existing)`);
+    // Do not redirect the host to an unknown local script or remove the GUI still in use.
+    if (asset.target === conversationPackage && guiConflict && currentHash !== nextHash) {
+      if (previousHash && currentHash === previousHash) hashes[asset.target] = previousHash;
       continue;
     }
+    if (current !== null && previousHash === undefined) continue;
     if (currentHash !== nextHash) {
       await backup(target, join(paths.home, "backups"));
       await atomicWrite(target, asset.content, asset.executable ? 0o755 : 0o644);
@@ -86,8 +94,9 @@ export async function apply(paths: Paths, options: { runtime?: boolean } = {}): 
     if (currentTargets.has(targetName)) continue;
     const target = join(paths.config, targetName);
     if (!(await exists(target))) continue;
-    if (sha256(await readText(target)) === hash) await rm(target);
-    else conflicts.push(`${targetName} (legacy, locally modified)`);
+    if (sha256(await readText(target)) !== hash) conflicts.push(`${targetName} (legacy, locally modified)`);
+    else if (guiConflict && guiAsset(targetName)) hashes[targetName] = hash;
+    else await rm(target);
   }
 
   conflicts.push(...merged.conflicts.map((item) => `config:${item}`));
@@ -135,15 +144,36 @@ export async function uninstall(paths: Paths): Promise<string[]> {
 export async function doctor(paths: Paths): Promise<string[]> {
   const issues: string[] = [];
   const opencode = (await findOpenCode(paths)) ?? paths.opencodeBinary;
+  let version: string | undefined;
   try {
-    assertSupportedOpenCode(await opencodeVersion(opencode));
+    version = await opencodeVersion(opencode);
+    assertSupportedOpenCode(version);
   } catch (error) {
     issues.push((error as Error).message);
   }
   const manifest = await readManifest(paths);
   if (!manifest) issues.push("UltraCode has not been applied");
-  for (const target of assetTargets()) {
+  const targets = assetTargets(version);
+  for (const target of targets) {
     if (!(await exists(join(paths.config, target)))) issues.push(`Missing ${target}`);
+  }
+  const contract = version && guiContract(version);
+  const guiFile = "ultracode/conversation/gui/plugin.toml";
+  if (contract && contract !== "legacy" && await exists(join(paths.config, guiFile))) {
+    if (!validGuiManifest(await readText(join(paths.config, guiFile)), contract)) {
+      issues.push(`Incompatible ${guiFile} (expected contract ${contract}, run: ultracode sync)`);
+    }
+  }
+  const packageFile = join(paths.config, conversationPackage);
+  if (contract && await exists(packageFile)) {
+    const expected = contract === "legacy" ? "./gui-experimental.cjs" : "./gui/plugin.toml";
+    try {
+      if (JSON.parse(await readText(packageFile)).exports?.["./gui-experimental"] !== expected) {
+        issues.push(`Expected ./gui-experimental to point to ${expected} (run: ultracode sync)`);
+      }
+    } catch {
+      issues.push(`Invalid ${conversationPackage}`);
+    }
   }
   const prompts = await promptsInfo(paths);
   if (!prompts.installed && !(await exists(join(paths.config, "ultracode", "kernel", "AGENTS.md")))) {
@@ -168,7 +198,7 @@ export async function doctor(paths: Paths): Promise<string[]> {
       if (!(await exists(join(paths.runtime, path)))) issues.push("Missing runtime " + path);
     }
     try {
-      const roleIDs = assetTargets()
+      const roleIDs = targets
         .filter((target) => target.startsWith("agents/"))
         .map((target) => target.slice(7, -3));
       const source = await readText(file);
@@ -249,7 +279,7 @@ export async function doctor(paths: Paths): Promise<string[]> {
             continue;
           }
           fatalDetail = "";
-          let registry: { id: string; state: { status: string; error?: string } }[];
+          let registry: { id: string; state: { status: string; error?: string }; features?: Record<string, boolean> }[];
           let mcp: { name: string; status: { status: string } }[];
           let parsedAgents: { id: string }[];
           try {
@@ -257,6 +287,7 @@ export async function doctor(paths: Paths): Promise<string[]> {
             mcp = JSON.parse(servers.stdout).data;
             parsedAgents = JSON.parse(agents.stdout);
           } catch {
+            pending = ["Invalid JSON from the OpenCode runtime registries"];
             await new Promise((resolve) => setTimeout(resolve, 400));
             continue;
           }
@@ -266,8 +297,15 @@ export async function doctor(paths: Paths): Promise<string[]> {
             const matches = registry.filter((p) => p.id === id);
             if (matches.length !== 1 || matches[0]?.state.status !== "active") {
               pending.push(id + ": " + (matches.map((p) => p.state.error || p.state.status).join(", ") || "missing"));
+            } else if (id === "ultracode-conversation" && version && guiContract(version) !== "legacy") {
+              const missing = ["server", "tui", "rpc", "gui"].filter((name) => !matches[0]?.features?.[name]);
+              if (missing.length) {
+                fatalDetail = `${id}: missing ${missing.join(", ")} (run: ultracode sync)`;
+                break;
+              }
             }
           }
+          if (fatalDetail) break;
           if (registry.some((p) => p.id === "opencode.goal" && p.state?.status === "active")) {
             pending.push("opencode.goal: active (expected disabled by UltraCode)");
           }

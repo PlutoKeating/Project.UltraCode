@@ -98,6 +98,25 @@ export function assertSupportedOpenCode(version: string): void {
   }
 }
 
+/** The desktop contract follows the server that discovers and exports the plugin. */
+export function guiContract(version: string): "legacy" | "1.21" | "1.22" {
+  const [, minor = 0, patch = 0] = version.split(".").map(Number);
+  if (minor < 6) return "legacy";
+  return minor === 6 && patch < 4 ? "1.21" : "1.22";
+}
+
+export function validGuiManifest(text: string, contract: "1.21" | "1.22"): boolean {
+  let data: Record<string, unknown>;
+  try {
+    data = Bun.TOML.parse(text);
+  } catch {
+    return false;
+  }
+  const capability = contract === "1.21" ? "server-write" : "server-rpc";
+  return data.id === "ultracode" && data.entry === "init.js" && data.contract === contract &&
+    Array.isArray(data.capabilities) && data.capabilities.length === 1 && data.capabilities[0] === capability;
+}
+
 function defaultOpenCodeLocations(paths: Paths): string[] {
   if (process.platform === "win32") {
     const localAppData = process.env.LOCALAPPDATA || join(paths.userHome, "AppData", "Local");

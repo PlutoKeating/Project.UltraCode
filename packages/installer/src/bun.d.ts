@@ -1,5 +1,6 @@
 declare const Bun: {
   isStandaloneExecutable: boolean;
+  TOML: { parse(source: string): Record<string, unknown> };
   file(path: string): {
     text(): Promise<string>;
     arrayBuffer(): Promise<ArrayBuffer>;
@@ -7,6 +8,10 @@ declare const Bun: {
   build(options: Record<string, unknown>): Promise<{ success: boolean; logs: string[] }>;
 };
 
+declare module "*.toml" {
+  const content: string;
+  export default content;
+}
 declare module "*.md" {
   const content: string;
   export default content;

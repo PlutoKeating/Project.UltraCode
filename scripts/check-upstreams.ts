@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import baselineJson from "../packages/config/upstream-baseline.json";
-import { assertSupportedOpenCode, findOpenCode, opencodeVersion, run } from "../packages/installer/src/opencode";
+import { assertSupportedOpenCode, findOpenCode, opencodeVersion, run, validGuiManifest } from "../packages/installer/src/opencode";
 import { resolvePaths } from "../packages/installer/src/paths";
 import type { UpstreamBaseline } from "../packages/installer/src/runtime";
 
@@ -484,6 +484,40 @@ async function resolveExecutablePath(binary: string): Promise<string> {
   return binary;
 }
 
+/** Remote hosts must receive the files, not just an active server-side plugin. */
+export function guiCanaryIssues(
+  gui: { data?: { files?: { path: string; content: string }[] } },
+  rpc: { output?: { direction?: string; permissions?: string; goals?: object; checkpoints?: object } },
+): string[] {
+  const files = new Map(gui.data?.files?.map((file) => [file.path, file.content]));
+  const issues: string[] = [];
+  for (const path of ["plugin.toml", "init.js", ...["ar", "en", "es", "fr", "ru", "zh"].map((lang) => `locales/${lang}.json`)]) {
+    const text = files.get(path);
+    if (!text?.trim()) {
+      issues.push(`missing GUI file ${path}`);
+      continue;
+    }
+    let valid: boolean;
+    if (path === "plugin.toml") valid = validGuiManifest(text, "1.22");
+    else if (path === "init.js") valid = text.includes("plugin.defineWindow(");
+    else {
+      try {
+        valid = !!JSON.parse(text)["pill.permissions"];
+      } catch {
+        valid = false;
+      }
+    }
+    if (!valid) issues.push(`invalid GUI file ${path}`);
+  }
+  const state = rpc.output;
+  const mode = (value?: string) => value === "auto" || value === "manual";
+  const record = (value: unknown) => !!value && typeof value === "object" && !Array.isArray(value);
+  if (!mode(state?.direction) || !mode(state?.permissions) || !record(state?.goals) || !record(state?.checkpoints)) {
+    issues.push("invalid ultracode.getState");
+  }
+  return issues;
+}
+
 export async function runLiveHostCanary(options: LiveCanaryOptions = {}): Promise<LiveCanaryResult> {
   const checks: LiveCanaryCheck[] = [];
   const discovered = options.opencodeBin ?? (await findOpenCode(resolvePaths(process.env)));
@@ -662,6 +696,8 @@ export async function runLiveHostCanary(options: LiveCanaryOptions = {}): Promis
 
     const shouldVerifyOverlap = options.verifyOverlapContract ?? !options.skipRuntimeDownload;
     if (shouldVerifyOverlap) {
+      const [, minor = 0, patch = 0] = version.split(".").map(Number);
+      const remoteGui = minor > 6 || (minor === 6 && patch >= 6);
       let overlapIssues: string[] = ["Did not inspect /api/command and /api/agent"];
       let serverUrl: string | null = null;
       let serverPassword = "";
@@ -669,17 +705,10 @@ export async function runLiveHostCanary(options: LiveCanaryOptions = {}): Promis
       try {
         for (let attempt = 0; attempt < 12; attempt++) {
           const reqEnv = serverUrl ? { ...isolatedEnv, OPENCODE_PASSWORD: serverPassword } : isolatedEnv;
-          const cmdArgs = serverUrl
-            ? ["api", "--server", serverUrl, "get", "/api/command"]
-            : ["api", "get", "/api/command"];
-          const agentArgs = serverUrl
-            ? ["api", "--server", serverUrl, "get", "/api/agent"]
-            : ["api", "get", "/api/agent"];
-
-          const [cmdRes, agentRes] = await Promise.all([
-            run(resolvedOpencode, cmdArgs, { cwd: hostSandbox, env: reqEnv }),
-            run(resolvedOpencode, agentArgs, { cwd: hostSandbox, env: reqEnv }),
-          ]);
+          const api = (...args: string[]) => run(resolvedOpencode, [
+            "api", ...(serverUrl ? ["--server", serverUrl] : []), ...args,
+          ], { cwd: hostSandbox, env: reqEnv });
+          const [cmdRes, agentRes] = await Promise.all([api("get", "/api/command"), api("get", "/api/agent")]);
           if (cmdRes.code !== 0 || agentRes.code !== 0) {
             const combined = `${cmdRes.stderr}\n${cmdRes.stdout}\n${agentRes.stderr}\n${agentRes.stdout}`;
             if (!serverUrl && /already in use|Failed to start server|EADDRINUSE/i.test(combined)) {
@@ -735,10 +764,18 @@ export async function runLiveHostCanary(options: LiveCanaryOptions = {}): Promis
               const entry = agentMap.get(visibleAgent);
               if (!entry || entry.hidden === true) missing.push(`${visibleAgent} missing or hidden`);
             }
+            if (remoteGui && !missing.length) {
+              const [gui, rpc] = await Promise.all([
+                api("get", "/api/plugin/gui?id=ultracode-conversation&include=files"),
+                api("post", "/api/rpc/ultracode/getState", "--data", '{"input":{}}'),
+              ]);
+              if (gui.code || rpc.code) missing.push("GUI bundle or ultracode.getState unavailable");
+              else missing.push(...guiCanaryIssues(JSON.parse(gui.stdout), JSON.parse(rpc.stdout)));
+            }
             overlapIssues = missing;
             if (missing.length === 0) break;
           } catch (err) {
-            overlapIssues = [`Invalid JSON from /api/command or /api/agent: ${(err as Error).message}`];
+            overlapIssues = [`Invalid OpenCode API response: ${(err as Error).message}`];
           }
           await new Promise((r) => setTimeout(r, 400));
         }
@@ -750,7 +787,8 @@ export async function runLiveHostCanary(options: LiveCanaryOptions = {}): Promis
         ok: overlapIssues.length === 0,
         detail:
           overlapIssues.length === 0
-            ? "/goal, /review, /setup-models active; build/plan hidden; UltraBuild/UltraPlan visible"
+            ? "/goal, /review, /setup-models active; build/plan hidden; UltraBuild/UltraPlan visible" +
+              (remoteGui ? "; GUI files and ultracode.getState verified" : "")
             : overlapIssues.join("; "),
       });
     }

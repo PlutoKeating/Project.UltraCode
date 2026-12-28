@@ -1,4 +1,5 @@
-import pkg from "../../config/opencode/conversation/package.json" with { type: "text" };
+import pkg from "../../config/opencode/conversation/package.json";
+import baseline from "../../config/upstream-baseline.json";
 import rpc from "../../config/opencode/conversation/rpc.js" with { type: "text" };
 import goalGate from "../../config/opencode/conversation/goal-gate.js" with { type: "text" };
 import onboarding from "../../config/opencode/conversation/onboarding.js" with { type: "text" };
@@ -7,7 +8,11 @@ import promptsEmbedded from "../../config/opencode/conversation/prompts-embedded
 import server from "../../config/opencode/conversation/server.js" with { type: "text" };
 import settings from "../../config/opencode/conversation/settings.js" with { type: "text" };
 import tui from "../../config/opencode/conversation/tui.tsx" with { type: "text" };
-import gui from "../../config/opencode/conversation/gui-experimental.cjs" with { type: "text" };
+import legacyGui from "../../config/opencode/conversation/gui-experimental.cjs" with { type: "text" };
+import guiManifest from "../../config/opencode/conversation/gui/plugin.toml" with { type: "text" };
+import guiEntry from "../../config/opencode/conversation/gui/init.js" with { type: "text" };
+import { messages } from "../../plugin-gui/src/messages";
+import { guiContract } from "./opencode";
 import { promptAssets, packManifest } from "./prompt-assets.generated";
 import { packFile } from "./prompts";
 import type { Paths } from "./paths";
@@ -19,7 +24,6 @@ export interface Asset {
 }
 
 const staticAssets: Asset[] = [
-  { target: "ultracode/conversation/package.json", content: pkg as unknown as string },
   { target: "ultracode/conversation/rpc.js", content: rpc },
   { target: "ultracode/conversation/goal-gate.js", content: goalGate },
   { target: "ultracode/conversation/onboarding.js", content: onboarding },
@@ -28,8 +32,31 @@ const staticAssets: Asset[] = [
   { target: "ultracode/conversation/server.js", content: server },
   { target: "ultracode/conversation/settings.js", content: settings },
   { target: "ultracode/conversation/tui.tsx", content: tui },
-  { target: "ultracode/conversation/gui-experimental.cjs", content: gui },
 ];
+
+function conversationAssets(version: string): Asset[] {
+  const root = "ultracode/conversation";
+  const contract = guiContract(version);
+  const manifest = { ...pkg, exports: { ...pkg.exports } };
+  const files: Asset[] = [];
+  if (contract === "legacy") {
+    manifest.exports["./gui-experimental"] = "./gui-experimental.cjs";
+    files.push({ target: `${root}/gui-experimental.cjs`, content: legacyGui });
+  } else {
+    // Before 2.6.4 the host gated RpcAsync behind server-write. 1.22 narrows it to server-rpc.
+    const content = contract === "1.21"
+      ? guiManifest.replace('contract = "1.22"', 'contract = "1.21"').replace('"server-rpc"', '"server-write"')
+      : guiManifest;
+    files.push({ target: `${root}/gui/init.js`, content: guiEntry });
+    for (const [locale, catalog] of Object.entries(messages)) {
+      files.push({ target: `${root}/gui/locales/${locale}.json`, content: JSON.stringify(catalog, null, 2) + "\n" });
+    }
+    files.push({ target: `${root}/gui/plugin.toml`, content });
+  }
+  // Publish the export only after its files have been written.
+  files.push({ target: `${root}/package.json`, content: JSON.stringify(manifest, null, 2) + "\n" });
+  return [...staticAssets, ...files];
+}
 
 /** Pack-relative files that are materialized into the OpenCode config directory. */
 export function promptTarget(relative: string): string | null {
@@ -47,8 +74,8 @@ export function applyPlaceholders(content: string, paths: Paths, browser = "ultr
     .replaceAll("ultracode_playwright_*", browser + "_*");
 }
 
-export async function assetsFor(paths: Paths, browser = "ultracode_playwright"): Promise<Asset[]> {
-  const list = [...staticAssets];
+export async function assetsFor(paths: Paths, browser = "ultracode_playwright", version = baseline.opencode.verifiedRelease): Promise<Asset[]> {
+  const list = conversationAssets(version);
   list.push({
     target: "ultracode/prompts-embedded.json",
     content: `${JSON.stringify({ version: packManifest.version, files: promptAssets })}\n`,
@@ -64,8 +91,8 @@ export async function assetsFor(paths: Paths, browser = "ultracode_playwright"):
 }
 
 /** Targets only, without reading pack content. Used for uninstall and doctor listing. */
-export function assetTargets(): string[] {
-  const targets = staticAssets.map((asset) => asset.target);
+export function assetTargets(version = baseline.opencode.verifiedRelease): string[] {
+  const targets = conversationAssets(version).map((asset) => asset.target);
   targets.push("ultracode/prompts-embedded.json");
   for (const relative of Object.keys(promptAssets)) {
     const target = promptTarget(relative);
