@@ -61,3 +61,14 @@ Un mauvais chemin signifie que vous l’avez ouvert ailleurs — quittez et rouv
 **Ce que vous verrez :** le chemin en bas correspond au dossier voulu, avec UltraCode à droite.
 
 Installé ? Continuez avec [le terminal sans peur](/fr/docs/tutorial-terminal/). Vous voulez la fenêtre de bureau plus tard ? Lancez `ultracode desktop` quand vous voulez — aucune réinstallation nécessaire.
+
+## Maintenir la barre d’espace pour dicter
+
+Avec UltraCode compilé depuis les sources actuelles et le terminal OpenCode 2.6.7, vous pouvez dicter vos messages et vos réponses libres aux questions. La première fois, maintenez la barre d’espace puis relâchez-la, ou tapez `/voice`. Choisissez la destination des enregistrements. Le micro reste coupé jusqu’à votre confirmation avec **Allow**.
+
+- **On this device** conserve l’audio sur votre appareil. Préparez une version GPU de `whisper-cli` (whisper.cpp 1.9.6 ou compatible) et un modèle GGML multilingue au format `.bin`. Par défaut, **GPU only** essaie d’abord la carte graphique dédiée, puis le GPU intégré. Seul **GPU first** autorise le processeur (CPU) en dernier recours.
+- **Through OpenCode** vous laisse choisir un modèle activé de transcription ou de chat acceptant l’audio. Les enregistrements sont transmis à votre serveur OpenCode et au fournisseur choisi. Des frais peuvent s’appliquer.
+
+Maintenez la barre d’espace et attendez **Listening** ou **REC** avant de parler. Relâchez-la dans les 60 secondes pour insérer le texte à la position initiale du curseur. Un appui bref insère une espace. Appuyez sur `Esc` pour annuler ou relisez le texte et appuyez sur `Enter` pour l’envoyer. Avec `/voice`, modifiez les réglages ou choisissez **Off** pour désactiver la dictée.
+
+Le terminal doit prendre en charge la répétition des touches ou les événements clavier étendus. L’application de bureau continue d’utiliser Hex.

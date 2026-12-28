@@ -40,6 +40,7 @@ ultracode doctor
 ## 3. 选择你喜欢的使用方式
 
 - **终端（TUI）**：在项目目录直接运行 `ultracode`（所有 `opencode` 参数与子命令均原样支持）。
+  - 当前源码构建版支持[按住空格听写](VOICE.md)。首次松开后选择本机 GPU 版 `whisper-cli` 和多语模型文件，或选择 OpenCode 已启用的语音模型并确认音频去向。以后看到 `Listening` 或 `REC` 即可说话，松手插入文字，Esc 取消，Enter 发送。用 `/voice` 调整设置。
 - **桌面客户端（Desktop）**：运行 `ultracode desktop` 直接打开官方桌面端（若尚未安装，会自动下载并打开当前系统的官方安装包）。
 - **网页端与手机端（Web & Mobile）**：运行 `ultracode pair`（远程穿透用 `ultracode pair --remote`），浏览器打开链接或用手机扫码即可接入。
 

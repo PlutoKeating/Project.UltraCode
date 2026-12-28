@@ -43,9 +43,15 @@
 | `SettingsPage` (`UltraCode`) | Desktop，2.6.6+ 也支持远程和 Web | **Settings → UltraCode** 独立设置页，提供两项原生开关、提示词状态、升级和回滚（6 种语言）。 |
 | `ultracode.toggle-permissions` / `ultracode.toggle-direction` | TUI 与 2.6+ 图形插件 | 切换命令审批与方向提问。 |
 | `ultracode.goal-pause-resume` / `ultracode.goal-clear` | TUI | 暂停、继续或清除目标。 |
+| `/voice` / `ultracode.voice` | TUI | 首次长按空格也能打开[听写设置](VOICE.md)。选择本机、OpenCode 或关闭。确认后按住说话，松开转写到光标处，Esc 取消，Enter 才发送。 |
 | `ultracode.pause-goal` / `ultracode.resume-goal` / `ultracode.clear-goal` | 2.6+ 图形插件 | 按当前会话的目标状态启用相应动作。 |
 
 图形插件通过 `./gui-experimental` 导出。切换 OpenCode 版本后运行 `ultracode sync`，由安装器选择兼容格式。2.6.6+ 的 `GET /api/plugin/gui?id=ultracode-conversation&include=files` 返回当前服务可分发的插件文件。双开关和目标状态由 `POST /api/rpc/ultracode/getState` 读取，请求体为 `{"input":{}}`。提示词包接口为 `promptsStatus`、`promptsUpdate`、`promptsRollback`、`promptsDiff`。
+
+终端听写使用 OpenCode TUI 的 `voice` 存储项，显式服务器端点各自保存选择。本机模式记录引擎与权重路径和 CPU 兜底选项。OpenCode 模式记录所选模型的 `providerID` 和 `id`。插件不保存录音或提供方凭据。
+
+- OpenCode 路径通过 `GET /api/model?types=transcription&types=chat` 列出候选。确认后调用 `POST /api/experimental/generate/transcription`，请求体只含 `model` 和 `audio`（`mime: audio/wav` 与 Base64 编码的 `data`）。SDK 解包后读取 `text`。
+- 本机路径向用户确认的 `whisper-cli` 标准输入写入 16 kHz 单声道 PCM16 WAV，从标准输出读取 JSON。GPU 初始化未验证通过时不传入音频。用户明确允许 CPU 时可在 GPU 候选全部失败后使用 CPU。
 
 模式状态文件（原子写入）：
 

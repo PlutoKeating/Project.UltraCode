@@ -71,6 +71,7 @@ ultracode pair      # 生成配对链接与二维码，接入浏览器或手机�
 ```
 
 - **切换主角色**：默认进入 `UltraBuild`；按 `Shift+Tab` 切换至纯只读规划角色 `UltraPlan`。
+- **[终端听写](https://ultracode.plutokeating.beer/zh/docs/install-terminal/#按住空格听写)** 适用于 UltraCode 当前源码构建版和 OpenCode 2.6.7。用 `/voice` 选择本机 `whisper-cli`（默认仅用 GPU）或 OpenCode 中支持音频的模型。按住空格说话，松开后文字插入原光标处。按 `Esc` 取消，按 `Enter` 发送。
 - **实时切换双开关**：通过 OpenCode Desktop 输入框上方 **UltraCode** 胶囊、`Settings → UltraCode`、TUI 命令面板，或在网页/手机端输入 `/approvals`、`/direction`，实时切换 **命令审批**（默认 `auto`）与 **方向确认**（默认 `manual`）。
 
 ## 常用命令参考

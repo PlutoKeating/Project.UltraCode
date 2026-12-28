@@ -61,3 +61,14 @@ Si la ruta es incorrecta, la abriste en otro sitio: sal y vuelve a abrirla en el
 **Lo que verás:** la ruta de la parte inferior coincide con la carpeta que querías, con UltraCode a la derecha.
 
 ¿Ya está instalado? Continúa con [el modo terminal sin miedo](/es/docs/tutorial-terminal/). ¿Prefieres la ventana de escritorio más adelante? Ejecuta `ultracode desktop` cuando quieras: no hace falta reinstalar.
+
+## Mantén pulsada la barra espaciadora para dictar
+
+Si compilas UltraCode desde el código fuente actual, puedes dictar mensajes y respuestas de texto libre en la terminal de OpenCode 2.6.7. La primera vez, mantén pulsada la barra espaciadora y suéltala, o escribe `/voice`. Elige el destino de las grabaciones. El micrófono se mantiene apagado hasta que confirmes con **Allow**.
+
+- Con **On this device**, el audio se queda en tu equipo. Prepara una versión de `whisper-cli` con soporte para GPU (whisper.cpp 1.9.6 o compatible) y un modelo GGML multilingüe en formato `.bin`. La opción predeterminada **GPU only** prueba primero la tarjeta gráfica dedicada y luego la integrada. Solo **GPU first** permite usar la CPU como último recurso.
+- Con **Through OpenCode**, elige un modelo de transcripción o de chat con entrada de audio que ya tengas habilitado. Las grabaciones se envían a tu servidor de OpenCode y al proveedor elegido. Puede haber cargos.
+
+Mantén pulsada la barra espaciadora y espera a ver **Listening** o **REC** para hablar. Suéltala antes de 60 segundos para insertar el texto donde estaba el cursor. Un toque breve inserta un espacio. Pulsa `Esc` para cancelar o revisa el texto y pulsa `Enter` para enviarlo. Usa `/voice` para cambiar la configuración o elige **Off** para desactivar el dictado.
+
+La terminal necesita repetición de teclas o eventos de teclado avanzados. La aplicación de escritorio sigue usando Hex.

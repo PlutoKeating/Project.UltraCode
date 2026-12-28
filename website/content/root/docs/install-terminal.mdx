@@ -61,3 +61,14 @@ Wrong path means you opened it somewhere else — exit and reopen in the right p
 **What you'll see:** the path at the bottom matches the folder you meant, with UltraCode on the right.
 
 Installed? Continue with [Terminal mode without fear](/docs/tutorial-terminal/). Want the desktop window later? Run `ultracode desktop` whenever you like — no reinstall needed.
+
+## Hold Space to dictate
+
+With UltraCode built from source, you can dictate prompts and free-text answers in the OpenCode 2.6.7 TUI. On first use, hold and release Space or run `/voice` to choose where recordings go. The mic stays off until you select **Allow**.
+
+- **On this device** keeps audio local. You need a GPU build of `whisper-cli` (whisper.cpp 1.9.6 or compatible) and a multilingual GGML `.bin` model. **GPU only** (default) tries dedicated graphics before integrated graphics. Choose **GPU first** to allow the CPU as a last resort.
+- **Through OpenCode** lets you choose an enabled transcription or audio chat model. Recordings go to your OpenCode server and the selected provider. Charges may apply.
+
+Hold Space and wait for **Listening** or **REC** before speaking. Release within 60 seconds to insert text at the original cursor position. A tap types a space. Press `Esc` to cancel. Review the text and press `Enter` to send. Use `/voice` to change settings or select **Off**.
+
+Your terminal needs key repeat or enhanced keyboard events. Desktop continues to use Hex.

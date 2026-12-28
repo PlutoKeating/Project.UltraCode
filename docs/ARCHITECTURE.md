@@ -35,8 +35,10 @@ UltraCode 在 `<config>/ultracode/conversation/` 安装单一多触点插件包�
   - 注册 `ctx.agent.transform`（确保原生 `build`/`plan` 保持 `hidden: true`，并在从只读 `UltraPlan` 切回 `UltraBuild` 时自动注入 `<system-update>` 解除只读限制）、`permission.evaluate`（`permissions` 为 `auto` 时放行 `ask`，显式 `deny` 始终生效）、`ultracode_model`、`ultracode_checkpoint`、`ultracode_task_graph`、`question` 工具挂起感知钩子（回答后自动恢复续跑、取消时暂停等待用户回复且用户 `prompt` 绝不误删活动 `/goal`）、中断/重启状态转 `paused` 以及压缩后 `<ultracode_goal_anchor>` 自动重注（最多 `60` 轮续跑、连续 `3` 次停滞或相同门禁阻塞自动熔断暂停）。
 - **TUI 入口（`tui.tsx`，ID `ultracode-conversation-ui`）**：
   - 在命令面板（`UltraCode` 分组）注册双开关及目标 `Pause / Resume Goal`、`Clear Goal` 动作，并在底部状态栏实时反映当前会话 Goal 轮次与状态。
+  - [终端听写](VOICE.md)使用 `voice-input.js` 识别长按并检查焦点、光标与草稿，`voice-audio.js` 调用 OpenTUI 采集。提示框的 `prompt.footer.status` 和问答的 `session.composer.top` 显示录音状态。本机模式下 `voice-local.js` 和 `voice-devices.js` 在录音期间启动 whisper.cpp 并核验 GPU。松开后，`voice.js` 只把音频交给已验证的本机引擎或用户选定的 OpenCode 模型。语音不经过目标管理 RPC。
 - **GUI 入口**。同步时按 OpenCode 服务端的版本选择 `./gui-experimental` 导出。2.3.2–2.5.x 使用 Vite 打包的 `gui-experimental.cjs` 和单独固定的 2.4.5 SDK。2.6 起由宿主直接加载 `gui/plugin.toml`、`gui/init.js` 和六种语言的资源。两个入口共用文案与 RPC。
   - 输入框上方的 UltraCode 菜单显示双开关、当前会话目标进度和暂停、继续、清除操作。Settings → UltraCode 提供双开关和提示词包状态、升级、回滚。新插件通过宿主 Server 服务访问当前目录的 RPC，切换服务器或目录后丢弃旧响应。
+  - 同一服务器上的其他项目切换全局模式时，窗口向当前目录重新请求状态。读取期间的连续切换合并刷新，避免将另一个项目的目标或检查点带入当前窗口。
   - OpenCode 2.6.0–2.6.3 的 1.21 契约要求 `server-write`。2.6.4 起使用 1.22 契约的 `server-rpc`。用户按宿主提示确认权限。2.6.6 起 Web 和远程桌面可以获取服务器提供的插件文件。
 
 模式状态原子持久化至 `$ULTRACODE_HOME/permissions.mode` 与 `$ULTRACODE_HOME/direction.mode`（Linux/macOS 默认 `~/.local/share/ultracode`，Windows 默认 `%LOCALAPPDATA%\ultracode`）。

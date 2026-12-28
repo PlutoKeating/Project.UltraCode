@@ -73,6 +73,7 @@ ultracode pair      # Genera enlace y código QR para acceso desde navegador o m
 ```
 
 - **Cambio de rol**: pulsa `Shift+Tab` para alternar entre `UltraBuild` (por defecto) y `UltraPlan` (solo lectura).
+- **[Dicta en la terminal](https://ultracode.plutokeating.beer/es/docs/install-terminal/#mantén-pulsada-la-barra-espaciadora-para-dictar)** con UltraCode compilado desde el código fuente actual y OpenCode 2.6.7. Usa `/voice` para elegir entre `whisper-cli` en tu equipo (solo GPU por defecto) y un modelo de OpenCode que acepte audio. Mantén pulsada la barra espaciadora para hablar y suéltala para insertar el texto en el cursor. Pulsa `Esc` para cancelar o `Enter` para enviar.
 - **Interruptores en tiempo real**: alterna **la aprobación de comandos** (`auto` por defecto) y **las preguntas de dirección** (`manual` por defecto) desde la cápsula `UltraCode` en Desktop, `Settings → UltraCode`, la paleta TUI o `/approvals` y `/direction` en Web y Móvil.
 
 ## Referencia CLI

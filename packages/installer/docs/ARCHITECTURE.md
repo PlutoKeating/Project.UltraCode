@@ -17,6 +17,7 @@
 - `release.ts`：6 平台资产解析、Bun `fetch()` 下载、SHA-256 校验与 Windows 无锁二进制自更新。
 - `opencode.ts`：跨平台查找官方 `opencode`、零前置自动安装/静默升级回退、基于 `upstream-baseline.json` 的 V2 契约底线校验（`>= 2.3.2` 且 `< 3.0.0`，对 `v2.4+` 零误报警告）与 CLI 透传。
 - `assets.ts`：将主/子角色、多触点对话插件（`package.json`、`rpc.js`、`goal-gate.js`、`onboarding.js`、`server.js`、`settings.js`、`tui.tsx`、`gui/` 及兼容旧版的 `gui-experimental.cjs`）、Ralph 模板及 Project.Projects 规范/playbooks 内嵌进单一二进制。
+- [终端听写](../../../docs/VOICE.md)的 `voice.js`、`voice-input.js`、`voice-audio.js`、`voice-local.js`、`voice-devices.js` 先于 `tui.tsx` 写入。依赖与用户文件冲突时保留旧入口。没有旧入口时先报出冲突路径，避免生成引用缺失文件的导出。用户选择由宿主保存。引擎和权重不纳入安装或卸载清单。
 - `guiContract(version)` 选择旧版 CJS、1.21 或 1.22 契约。先写入资源再发布导出。检测到本地冲突时保留原入口所依赖的文件。`doctor` 校验导出路径及 2.6+ 注册表中的 server、tui、gui、rpc 能力。
 - `paths.ts`：解析 Linux/macOS XDG 与 Windows `LOCALAPPDATA` 原生路径。
 - `fs.ts`：跨平台原子写入、SHA-256、安全文件名备份与 Windows `.old` 重命名替换原语。

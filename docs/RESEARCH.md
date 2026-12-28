@@ -122,3 +122,7 @@
 [2.6.0](https://github.com/anomalyco/opencode/releases/tag/v2.6.0) 改用 Psychoscript 图形插件，[之前的桌面入口被移除](https://github.com/anomalyco/opencode/pull/70590)。[2.6.4](https://github.com/anomalyco/opencode/releases/tag/v2.6.4) 扩展 GUI SDK，[2.6.6](https://github.com/anomalyco/opencode/releases/tag/v2.6.6) 将插件分发到远程桌面与 Web，[2.6.7](https://github.com/anomalyco/opencode/releases/tag/v2.6.7) 支持监视本地入口目录。仅检查 `state.status` 会漏掉 GUI 失效，验证还要覆盖 `features.gui`、实际文件和只读 RPC。
 
 [宿主的编写指南](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md)要求清单、窗口入口和显式权限。UltraCode 用这一契约保留自己的目标证据门禁、问题恢复、双开关和提示词包管理，继续复用上游的模型、鉴权、会话和客户端。
+
+## 12. 终端听写
+
+[交互、插件比较与本地加速依据](VOICE.md)记录了两条音频路径。复用 OpenTUI 的采集与编辑器、OpenCode 的模型选择和转写请求。本机采用 whisper.cpp 子进程，验证设备后才交付录音。桌面保留上游 Hex。触发与插入留在 UltraCode 的终端插件内，以支持已有草稿、中文、问答和取消。

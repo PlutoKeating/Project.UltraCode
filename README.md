@@ -73,6 +73,7 @@ ultracode pair      # Generate a pairing link & QR code for browser or mobile ac
 ```
 
 - **Role Toggle**: Press `Shift+Tab` to switch between `UltraBuild` (default) and `UltraPlan` (read-only planning).
+- **[Dictate in the terminal](https://ultracode.plutokeating.beer/docs/install-terminal/#hold-space-to-dictate)** with UltraCode built from source and OpenCode 2.6.7. Use `/voice` to choose local `whisper-cli` (GPU only by default) or an OpenCode model that accepts audio. Hold Space to speak, then release to insert text at the cursor. `Esc` cancels and `Enter` sends.
 - **Live Autonomy Switches**: Toggle **Command approvals** (`auto` by default) and **Direction questions** (`manual` by default) from the OpenCode Desktop `UltraCode` composer pill, `Settings → UltraCode`, the TUI Command Palette, or `/approvals` and `/direction` on Web and Mobile.
 
 ## CLI Reference

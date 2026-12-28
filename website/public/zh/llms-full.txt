@@ -87,6 +87,17 @@ ultracode
 
 装好之后，从 [终端模式入门](/zh/docs/tutorial-terminal/) 开始第一次整理任务。之后想要桌面窗口，随时运行 `ultracode desktop`，不用重装。
 
+## 按住空格听写
+
+UltraCode 源码构建版在 OpenCode 2.6.7 终端中支持听写消息和自填答案。首次按住再松开空格，或输入 `/voice`，选择录音去向。选 **Allow** 确认后才能录音。
+
+- 选 **On this device**，录音留在本机。需备好 GPU 版 `whisper-cli`（whisper.cpp 1.9.6 或兼容版）和多语 GGML 模型（`.bin`）。默认的 **GPU only** 先试独显，再试核显。只有选 **GPU first** 才允许最后尝试 CPU。
+- 选 **Through OpenCode**，从已启用的转写模型或支持音频输入的聊天模型中选一个。录音会发给 OpenCode 服务器和所选模型的提供方，可能产生费用。
+
+按住空格，看到 **Listening** 或 **REC** 再说话。请在 60 秒内松开，文字会插入原光标处。短按仍输入空格。按 `Esc` 取消，确认文字后按 `Enter` 发送。用 `/voice` 改设置，选 **Off** 关闭听写。
+
+终端需要支持按键自动重复或增强键盘事件。桌面端继续使用 Hex。
+
 ---
 
 ## 连接方法：手机与网页
