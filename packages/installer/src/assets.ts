@@ -8,6 +8,11 @@ import promptsEmbedded from "../../config/opencode/conversation/prompts-embedded
 import server from "../../config/opencode/conversation/server.js" with { type: "text" };
 import settings from "../../config/opencode/conversation/settings.js" with { type: "text" };
 import tui from "../../config/opencode/conversation/tui.tsx" with { type: "text" };
+import voice from "../../config/opencode/conversation/voice.js" with { type: "text" };
+import voiceInput from "../../config/opencode/conversation/voice-input.js" with { type: "text" };
+import voiceAudio from "../../config/opencode/conversation/voice-audio.js" with { type: "text" };
+import voiceDevices from "../../config/opencode/conversation/voice-devices.js" with { type: "text" };
+import voiceLocal from "../../config/opencode/conversation/voice-local.js" with { type: "text" };
 import legacyGui from "../../config/opencode/conversation/gui-experimental.cjs" with { type: "text" };
 import guiManifest from "../../config/opencode/conversation/gui/plugin.toml" with { type: "text" };
 import guiEntry from "../../config/opencode/conversation/gui/init.js" with { type: "text" };
@@ -31,6 +36,11 @@ const staticAssets: Asset[] = [
   { target: "ultracode/conversation/prompts-embedded.js", content: promptsEmbedded },
   { target: "ultracode/conversation/server.js", content: server },
   { target: "ultracode/conversation/settings.js", content: settings },
+  { target: "ultracode/conversation/voice.js", content: voice },
+  { target: "ultracode/conversation/voice-input.js", content: voiceInput },
+  { target: "ultracode/conversation/voice-audio.js", content: voiceAudio },
+  { target: "ultracode/conversation/voice-devices.js", content: voiceDevices },
+  { target: "ultracode/conversation/voice-local.js", content: voiceLocal },
   { target: "ultracode/conversation/tui.tsx", content: tui },
 ];
 

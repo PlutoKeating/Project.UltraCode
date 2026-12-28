@@ -577,3 +577,40 @@ test("planner.md allows writing .opencode/plans/**, .opencode/ultracode/**, and 
   expect(orchestratorContent).toContain("Batch every consequential question into one choice card");
   expect(orchestratorContent).toContain("ultracode_task_graph");
 });
+
+test("a conflicting voice dependency preserves the previous TUI until a clean sync", async () => {
+  const entry = "ultracode/conversation/tui.tsx";
+  const voice = "ultracode/conversation/voice-local.js";
+  await apply(paths, { runtime: false });
+  const manifest = JSON.parse(await readFile(paths.manifest, "utf8"));
+  const original = "// TUI before dictation";
+  await writeFile(join(paths.config, entry), original);
+  manifest.files[entry] = sha256(original);
+  delete manifest.files[voice];
+  await writeFile(paths.manifest, JSON.stringify(manifest));
+  await writeFile(join(paths.config, voice), "// local");
+  const report = await apply(paths, { runtime: false });
+  expect(report.conflicts).toContain(voice + " (pre-existing)");
+  expect(await readFile(join(paths.config, entry), "utf8")).toBe(original);
+  await rm(join(paths.config, voice));
+  expect((await apply(paths, { runtime: false })).conflicts).toEqual([]);
+  expect(await readFile(join(paths.config, entry), "utf8")).toContain("setupVoice(");
+});
+
+test("a preserved voice file blocks a broken reinstall before any unmanaged entries are written", async () => {
+  const plugin = join(paths.config, "ultracode/conversation");
+  const dependency = join(plugin, "voice-local.js");
+  await apply(paths, { runtime: false });
+  await writeFile(dependency, "// my local changes");
+  await uninstall(paths);
+  await expect(apply(paths, { runtime: false })).rejects.toThrow("voice-local.js");
+  for (const file of ["package.json", "tui.tsx", "voice.js", "rpc.js"]) {
+    await expect(readFile(join(plugin, file))).rejects.toThrow();
+  }
+  expect(await readFile(dependency, "utf8")).toBe("// my local changes");
+  await rm(dependency);
+  await apply(paths, { runtime: false });
+  expect(await doctor(paths)).toEqual([]);
+  await uninstall(paths);
+  await expect(readFile(join(plugin, "tui.tsx"))).rejects.toThrow();
+});

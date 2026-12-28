@@ -35,6 +35,8 @@ function ownership(manifest: InstallManifest | null, file: string): Addition[] {
 }
 
 const conversationPackage = "ultracode/conversation/package.json";
+const conversationTui = "ultracode/conversation/tui.tsx";
+const voiceAsset = (path: string) => path.startsWith("ultracode/conversation/voice");
 const guiAsset = (path: string) => path.startsWith("ultracode/conversation/gui/") || path === "ultracode/conversation/gui-experimental.cjs";
 
 export async function apply(paths: Paths, options: { runtime?: boolean } = {}): Promise<ApplyReport> {
@@ -57,12 +59,25 @@ export async function apply(paths: Paths, options: { runtime?: boolean } = {}): 
   const owned = ownership(previous, file);
   const { managed, browser } = await components(paths, parseJsonc(source));
   const packAssets = await assetsFor(paths, browser, version);
+  // A previous uninstall may have preserved a customized dependency. With no
+  // old TUI to keep, fail before writing a package that would import it.
+  if (!(await exists(join(paths.config, conversationTui)))) {
+    for (const asset of packAssets.filter((item) => voiceAsset(item.target))) {
+      const target = join(paths.config, asset.target);
+      if (!(await exists(target))) continue;
+      const local = await readText(target);
+      if (local !== asset.content && sha256(local) !== previous?.files[asset.target]) {
+        throw new Error(`Preserved ${asset.target}. Move the file aside and run ultracode sync to enable the TUI.`);
+      }
+    }
+  }
   const cleaned = retire(source, owned, managed);
   const merged = mergeJsonc(cleaned.text, managed);
   const records = [...cleaned.retained, ...additions(parseJsonc(cleaned.text), parseJsonc(merged.text))];
   if (options.runtime !== false && process.env.ULTRACODE_SKIP_RUNTIME !== "1") await installRuntime(paths);
 
   let guiConflict = false;
+  let voiceConflict = false;
   for (const asset of packAssets) {
     const target = join(paths.config, asset.target);
     const nextHash = sha256(asset.content);
@@ -73,10 +88,13 @@ export async function apply(paths: Paths, options: { runtime?: boolean } = {}): 
     if (userModified) {
       conflicts.push(`${asset.target} (${previousHash === undefined ? "pre-existing" : "locally modified"})`);
       if (guiAsset(asset.target) || asset.target === conversationPackage) guiConflict = true;
+      if (voiceAsset(asset.target)) voiceConflict = true;
       continue;
     }
     // Do not redirect the host to an unknown local script or remove the GUI still in use.
-    if (asset.target === conversationPackage && guiConflict && currentHash !== nextHash) {
+    const blocked = (asset.target === conversationPackage && guiConflict)
+      || (asset.target === conversationTui && voiceConflict);
+    if (blocked && currentHash !== nextHash) {
       if (previousHash && currentHash === previousHash) hashes[asset.target] = previousHash;
       continue;
     }

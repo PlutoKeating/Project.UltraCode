@@ -1,4 +1,6 @@
-import { createSignal } from "solid-js"
+import * as OpenTui from "@opentui/core"
+import { setupVoice } from "./voice.js"
+import { createSignal, Show } from "solid-js"
 import { Plugin } from "@opencode/plugin/tui"
 import { toggle } from "./settings.js"
 import { UltraCodeRpc } from "./rpc.js"
@@ -8,6 +10,8 @@ export default Plugin.define({
   setup(ctx) {
     const controls = { permissions: "Command approvals", direction: "Direction questions" }
     const [goals, setGoals] = createSignal({})
+    const [voice, setVoice] = createSignal("")
+    const stopVoice = setupVoice(ctx, OpenTui.Audio, setVoice)
 
     const applyState = (state) => {
       if (state && typeof state === "object" && state.goals && typeof state.goals === "object") {
@@ -28,31 +32,40 @@ export default Plugin.define({
       }
     }
 
-    const stopHomeSlot = ctx.ui.slot({
-      append: "home.footer.status",
-      render: () => {
-        const activeCount = Object.values(goals()).filter((g) => g?.status === "active").length
-        return (
-          <text fg={ctx.theme.text.muted}>
-            {activeCount > 0 ? `UltraCode · ${activeCount} active` : "UltraCode"}
-          </text>
-        )
-      },
-    })
-
+    const [columns, resize] = createSignal(ctx.renderer.width)
+    ctx.renderer.on("resize", resize)
+    const label = (id) => {
+      const message = voice()
+      if (columns() < 54 && columns() >= 44) return !message ? "UC" : message.startsWith("Listening") ? "REC" : "…"
+      if (message) return columns() < 76 ? message.split(" · ")[0] : message
+      const brand = columns() < 76 ? "" : "UltraCode · "
+      if (!id) {
+        const count = Object.values(goals()).filter((g) => g?.status === "active").length
+        return count ? brand + count + " active" : "UltraCode"
+      }
+      const goal = goals()[id]
+      if (!goal) return "UltraCode"
+      if (goal.status === "active") return brand + `Goal ${goal.rounds ?? 0}/${goal.maxRounds ?? 60}`
+      return brand + (goal.status === "paused" ? "Goal paused" : "Goal done")
+    }
+    // The home route renders the prompt footer too. Keep one line by the caret.
     const stopPromptSlot = ctx.ui.slot({
       append: "prompt.footer.status",
-      render: (input) => {
-        const goal = input?.sessionID ? goals()[input.sessionID] : undefined
-        if (!goal) return <text fg={ctx.theme.text.muted}>UltraCode</text>
-        if (goal.status === "active") {
-          return <text fg={ctx.theme.text.muted}>{`UltraCode · Goal ${goal.rounds ?? 0}/${goal.maxRounds ?? 60}`}</text>
-        }
-        if (goal.status === "paused") {
-          return <text fg={ctx.theme.text.muted}>UltraCode · Goal paused</text>
-        }
-        return <text fg={ctx.theme.text.muted}>UltraCode · Goal done</text>
-      },
+      render: (input) => (
+        <text fg={voice() ? ctx.theme.text.base : ctx.theme.text.muted} height={1} wrapMode="none">
+          {label(input?.sessionID)}
+        </text>
+      ),
+    })
+
+    // A question replaces the prompt, including its footer.
+    const stopAnswerSlot = ctx.ui.slot({
+      append: "session.composer.top",
+      render: () => (
+        <Show when={voice() && ctx.keymap.mode.current() === "form"}>
+          <text fg={ctx.theme.text.base} height={1} wrapMode="none">{voice()}</text>
+        </Show>
+      ),
     })
 
     ctx.keymap.layer(() => ({
@@ -146,8 +159,10 @@ export default Plugin.define({
     }))
 
     return () => {
+      ctx.renderer.off("resize", resize)
+      stopVoice()
       unsubscribe?.()
-      stopHomeSlot()
+      stopAnswerSlot()
       stopPromptSlot()
     }
   },
