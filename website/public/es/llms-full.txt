@@ -1,4 +1,4 @@
-# UltraCode v1.6.0 — Referencia completa de la documentación
+# UltraCode v1.7.0 — Referencia completa de la documentación
 
 > Fuente: https://ultracode.plutokeating.beer/es/
 > Repositorio: https://github.com/PlutoKeating/Project.UltraCode
@@ -40,7 +40,7 @@ ultracode desktop
 
 En la primera ejecución descarga el instalador oficial de escritorio: en macOS y Windows se abre una ventana de instalación del sistema que solo tienes que seguir; en Linux se abre directamente. Después también puedes abrirlo desde la lista de aplicaciones habitual.
 
-**UltraCode 1.6.0 admite los controles de la aplicación de escritorio de OpenCode 2.6.** Si usas una versión anterior de UltraCode, ejecuta `ultracode upgrade`. Si cambias de versión de OpenCode por separado, ejecuta `ultracode sync`. Después, reinicia la aplicación de escritorio y revisa los permisos que te pida el plugin.
+**UltraCode 1.7.0 admite los controles de la aplicación de escritorio de OpenCode 2.6.** Si usas una versión anterior de UltraCode, ejecuta `ultracode upgrade`. Si cambias de versión de OpenCode por separado, ejecuta `ultracode sync`. Después, reinicia la aplicación de escritorio y revisa los permisos que te pida el plugin.
 
 ¿Ya está instalado? Empieza con [el recorrido por el escritorio](/es/docs/tutorial-desktop/). ¿Solo quieres la terminal, sin ventana de escritorio? Consulta [la instalación solo para terminal](/es/docs/install-terminal/).
 
@@ -100,7 +100,7 @@ Cuando todo esté listo, mantén pulsada la barra espaciadora de nuevo y espera 
 
 Usa `/voice` para cambiar de servicio o elige **Off** para desactivar el dictado. Si ya tienes `whisper-cli` y un modelo GGML multilingüe en formato `.bin`, elige **Custom local files**. Ahí puedes seleccionar **GPU only** para usar exclusivamente la GPU.
 
-Si usas una versión anterior, ejecuta `ultracode upgrade` y reinicia el cliente. La terminal necesita repetición de teclas o eventos de teclado avanzados. La aplicación de escritorio sigue usando Hex.
+UltraCode 1.7.0 incorpora la configuración automática del dictado local, probada con OpenCode 2.6.7. Si usas una versión anterior, ejecuta `ultracode upgrade` y reinicia el cliente. La terminal necesita repetición de teclas o eventos de teclado avanzados. La aplicación de escritorio sigue usando Hex.
 
 ---
 

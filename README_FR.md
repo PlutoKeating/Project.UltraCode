@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://ultracode.plutokeating.beer/fr/">
-  <img src="./docs/assets/fr/hero-banner.svg" alt="UltraCode v1.6.0 — Exprimez l’objectif. Livrez du concret vérifié." width="100%" />
+  <img src="./docs/assets/fr/hero-banner.svg" alt="UltraCode v1.7.0 — Exprimez l’objectif. Livrez du concret vérifié." width="100%" />
 </a>
 
 <br />
 
-[![Version](https://img.shields.io/badge/Version-v1.6.0-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
+[![Version](https://img.shields.io/badge/Version-v1.7.0-ffffff?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/latest)
 [![Site web](https://img.shields.io/badge/Site%20web-ultracode.plutokeating.beer-bae6fd?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/fr/)
 [![Plateformes](https://img.shields.io/badge/Plateformes-macOS%20%7C%20Linux%20%7C%20Windows-d4d4d4?style=flat-square&labelColor=0a0a0a)](https://ultracode.plutokeating.beer/fr/docs/install-desktop/)
 [![Construit avec](https://img.shields.io/badge/Construit%20avec-UltraCode%20v1.0.0-e5a03d?style=flat-square&labelColor=0a0a0a)](https://github.com/PlutoKeating/Project.UltraCode/releases/tag/v1.0.0)
@@ -18,7 +18,7 @@
 
 </div>
 
-**UltraCode (`v1.6.0`)** est une couche d’enrichissement non invasive, neutre vis-à-vis des modèles et des fournisseurs, construite sur **OpenCode V2** officiel pour **macOS, Linux et Windows** — couvrant **Terminal (TUI), application Desktop, Web et Mobile**.
+**UltraCode (`v1.7.0`)** est une couche d’enrichissement non invasive, neutre vis-à-vis des modèles et des fournisseurs, construite sur **OpenCode V2** officiel pour **macOS, Linux et Windows** — couvrant **Terminal (TUI), application Desktop, Web et Mobile**.
 
 Au lieu de deviner trop tôt ou de perdre le contexte à mi-parcours, UltraCode clarifie les choix structurants dès le départ sous forme d’options claires, coordonne des spécialistes en arrière-plan, vérifie le rendu dans un vrai navigateur Chromium et sauvegarde des rapports de passation durables dans votre dépôt.
 
@@ -45,7 +45,7 @@ Au lieu de deviner trop tôt ou de perdre le contexte à mi-parcours, UltraCode 
 
 ## Démarrage rapide
 
-**UltraCode 1.6.0 prend en charge la version `2.6.7` d’OpenCode et de son SDK de plugins.** Pour mettre à jour une installation existante, lancez `ultracode upgrade`. Si vous changez de version d’OpenCode séparément, lancez `ultracode sync` pour sélectionner le bon format de plugin. Redémarrez ensuite le client. L’application de bureau peut demander des autorisations. Les plugins graphiques sur le Web et les serveurs distants nécessitent OpenCode 2.6.6 ou une version ultérieure.
+**UltraCode 1.7.0 prend en charge la version `2.6.7` d’OpenCode et de son SDK de plugins.** Pour mettre à jour une installation existante, lancez `ultracode upgrade`. Si vous changez de version d’OpenCode séparément, lancez `ultracode sync` pour sélectionner le bon format de plugin. Redémarrez ensuite le client. L’application de bureau peut demander des autorisations. Les plugins graphiques sur le Web et les serveurs distants nécessitent OpenCode 2.6.6 ou une version ultérieure.
 
 ### 1. Installation en une ligne
 

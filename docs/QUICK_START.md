@@ -19,7 +19,7 @@ irm https://ultracode.plutokeating.beer/install.ps1 | iex
 安装完成后终端会显示极简就绪提示：
 
 ```text
-UltraCode 1.6.0
+UltraCode 1.7.0
 
 ✓ Ready
 
@@ -30,7 +30,7 @@ UltraCode 1.6.0
 
 ## 2. 验证环境（零模型调用）
 
-UltraCode 1.6.0 已在 OpenCode 2.6.7 上验证。已有用户运行 `ultracode upgrade` 升级。单独切换 OpenCode 版本后，运行 `ultracode sync` 并重启客户端。桌面端按提示确认插件权限，Web 和远程桌面的图形插件需要 2.6.6 或更高版本。
+UltraCode 1.7.0 已在 OpenCode 2.6.7 上验证。已有用户运行 `ultracode upgrade` 升级。单独切换 OpenCode 版本后，运行 `ultracode sync` 并重启客户端。桌面端按提示确认插件权限，Web 和远程桌面的图形插件需要 2.6.6 或更高版本。
 
 ```bash
 ultracode version

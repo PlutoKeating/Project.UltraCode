@@ -4,7 +4,7 @@
 
 ## 第一次使用
 
-以下步骤适用于当前源码。1.5.0 和 1.6.0 的本地模式需要手动选择引擎和模型。
+UltraCode 1.7.0 起支持本地自动配置。1.5.0 和 1.6.0 的本地模式需要手动选择引擎和模型。
 
 直接运行 `ultracode`，把光标放在消息输入框或问题的自填答案里。首次长按空格再松开会打开设置，这次按键不录音。选择一次，之后直接长按说话。
 
@@ -99,11 +99,11 @@ UltraCode 1.5.0 的 `No speech detected` 同时用于录音电平不足和模型
 
 [下载器](../packages/config/opencode/conversation/voice-download.js)参考 [Hugging Face 下载实现](https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/file_download.py)、[HTTP Range](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests) 和 [Handy 的残缺下载问题](https://github.com/cjpais/Handy/issues/858)。续传时核对服务器返回的偏移和总长度。若服务器退回整份文件，跳过已存的前缀，只将新字节追加到 `.part`，再次断网也能保留原进度。按文件总长度和固定 SHA-256 校验后才发布完整文件。多个终端通过 Bun 自带 SQLite 的写事务互斥，进程退出会释放锁。
 
-[本地配置](../packages/config/opencode/conversation/voice-setup.js)固定版本、来源和摘要。借鉴 [Electron 下载器](https://github.com/electron/get/blob/main/src/index.ts)的缓存校验，解压后和重新配置时还会核对整个引擎目录。摘要按文件名排序，对每行「文件名、一个空格、文件 SHA-256、换行」的 UTF-8 字节再计算 SHA-256。设备探测沿用实际听写进程，验证模型和解码器初始化后关闭进程，不开麦。只有验证完成后才保存选择，日常长按不重复下载或重新计算整个模型的摘要。
+[本地配置](../packages/config/opencode/conversation/voice-setup.js)固定版本、来源和摘要。借鉴 [Electron 下载器](https://github.com/electron/get/blob/main/src/index.ts)的缓存校验，解压后和重新配置时还会核对整个引擎目录。摘要按文件名排序，对每行「文件名、一个空格、文件 SHA-256、换行」的 UTF-8 字节再计算 SHA-256。设备探测沿用实际听写进程。GPU 加载模型后先在本机解码一段程序生成的 1.6 秒静音，提前完成首次计算所需的准备，丢弃结果并关闭进程。这个步骤不开麦，CPU 模式跳过预热。只有验证完成后才保存选择，日常长按不重复下载或重新计算整个模型的摘要。
 
 ### 本机加速与验证
 
-OpenCode 提供的转写接口没有设备选择参数。本机模式单独启动 [whisper-cli](https://github.com/ggml-org/whisper.cpp/blob/v1.9.6/examples/cli/cli.cpp#L1096-L1186)，长按成立后并行采集和初始化，松手时先停麦。一个进程处理一个 WAV，处理完才预热下一个进程。日常不需要常驻服务。首次加载权重、编译 GPU 着色器可能延长首句等待时间。
+OpenCode 提供的转写接口没有设备选择参数。本机模式单独启动 [whisper-cli](https://github.com/ggml-org/whisper.cpp/blob/v1.9.6/examples/cli/cli.cpp#L1096-L1186)，长按成立后并行采集和初始化，松手时先停麦。一个进程处理一个 WAV，处理完才预热下一个进程。日常不需要常驻服务。首次自动准备会预热显卡，手动模式首次加载权重或编译 GPU 着色器可能延长首句等待时间。
 
 1. 可用时并行运行 `vulkaninfo --summary` 和 `nvidia-smi`，结果缓存 30 秒。保留用户已有的设备掩码。按 UUID 匹配同型号 NVIDIA 显卡，在可辨认的同类设备里优先空闲显存较多的卡。使用 [Vulkan 的可见设备顺序](https://github.com/ggml-org/whisper.cpp/blob/v1.9.6/ggml/src/ggml-vulkan/ggml-vulkan.cpp#L5569-L5588)和 CUDA UUID 列表，不把系统设备编号直接交给 `--device`。
 2. 工具缺失时由引擎枚举。按 [ggml 的 GPU 序号](https://github.com/ggml-org/whisper.cpp/blob/v1.9.6/src/whisper.cpp#L1278-L1346)试设备，排除识别出的软件渲染器。当 Vulkan 列表覆盖全部 GPU，且第一项是核显、后面还有独显时，收到设备列表就结束首次探测，让独显先加载模型。对照 [Buzz 的静默 CPU 回退报告](https://github.com/chidiwilliams/buzz/issues/1443)，要求日志中同一 GPU 被识别、分配了非零的模型缓冲区且解码器完成初始化。只看到声明使用 GPU 的日志不够。引擎日志格式变化可能导致拒绝识别。
@@ -118,3 +118,5 @@ OpenCode 提供的转写接口没有设备选择参数。本机模式单独启�
 在隔离 Linux 环境的官方 2.6.7 终端中验证了空框、中文行中、连续空格、组合字符、折叠粘贴、撤销和问答。在 2.3.2、2.4.5、2.5.1、2.6.0、2.6.4、2.6.6 和 2.6.7 上用虚拟音频源验证真实采集与 WAV 格式，测试引擎模拟返回文本。Vulkan 初始化用上游[无权重测试文件](https://github.com/ggml-org/whisper.cpp/blob/v1.9.6/models/README.md#L65-L69)，不发送音频。这些验证不衡量真实模型的延迟或识别质量。
 
 1.6.0 的手动本机模式用 OpenCode 2.6.7、whisper.cpp 1.9.6、RTX 4060 Laptop 和多语 large-v3-turbo Q5 实测。经虚拟输入播放 [FunASR 公开中文样音](https://github.com/modelscope/FunASR/blob/d5d8c1698c01560028c098939fe6d54d38022fa9/runtime/funasr_api/asr_example.wav)，分别保留原停顿和截取 0.9–5.2 秒连续循环，核对按住时有文字、跨过一分钟继续采集、松手后光标位于新增文字末尾且没有自动发送。固定样音用于验证交互与片段衔接，日常听写准确率受口音、噪声和模型影响。
+
+1.7.0 的自动配置在同一型号的 Linux 显卡上使用空白目录下载引擎和权重，复用缓存时禁用下载。官方 OpenCode 2.6.7 终端从独立的 PipeWire 虚拟音源采集公开样音。首次准备加入 GPU 预热后，首句在按住期间开始显示，松手后补全，继续输入时光标仍位于插入点。Windows 和 macOS 的安装包已做交叉构建与文件校验，以上实机听写结果限于这台 Linux 设备。

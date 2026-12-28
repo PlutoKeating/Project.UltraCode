@@ -1,4 +1,4 @@
-# UltraCode v1.6.0 — 完整文档参考
+# UltraCode v1.7.0 — 完整文档参考
 
 > 来源: https://ultracode.plutokeating.beer/zh/
 > 代码仓库: https://github.com/PlutoKeating/Project.UltraCode
@@ -40,7 +40,7 @@ ultracode desktop
 
 第一次运行会下载官方桌面安装包：macOS 和 Windows 会弹出系统安装窗口，按提示点几下完成；Linux 会直接打开。之后从系统应用列表打开也可以。
 
-**UltraCode 1.6.0 支持 OpenCode 2.6 的桌面控制按钮**。旧版用户请运行 `ultracode upgrade`。如果单独切换了 OpenCode 版本，请运行 `ultracode sync`。完成后重启桌面端，出现授权提示时核对插件权限。
+**UltraCode 1.7.0 支持 OpenCode 2.6 的桌面控制按钮**。旧版用户请运行 `ultracode upgrade`。如果单独切换了 OpenCode 版本，请运行 `ultracode sync`。完成后重启桌面端，出现授权提示时核对插件权限。
 
 装好之后，从 [桌面端实战](/zh/docs/tutorial-desktop/) 开始第一次任务。只想用终端、不需要桌面窗口？看 [仅终端安装](/zh/docs/install-terminal/)。
 
@@ -100,7 +100,7 @@ ultracode
 
 用 `/voice` 切换服务或选择 **关闭听写**。已有 `whisper-cli` 和多语 GGML 模型（`.bin`）时，选 **手动选择本地文件**。若只想用显卡，再选 **GPU only**。
 
-旧版用户请运行 `ultracode upgrade`，再重启终端客户端。终端需要支持按键自动重复或增强键盘事件。桌面端继续使用 Hex。
+UltraCode 1.7.0 新增本地听写自动配置，已在 OpenCode 2.6.7 上验证。旧版用户请运行 `ultracode upgrade`，再重启终端客户端。终端需要支持按键自动重复或增强键盘事件。桌面端继续使用 Hex。
 
 ---
 
