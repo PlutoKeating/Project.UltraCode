@@ -50,7 +50,7 @@
 
 终端听写使用 OpenCode TUI 的 `voice` 存储项，显式服务器端点各自保存选择。本机模式记录引擎与权重路径和 CPU 兜底选项。OpenCode 模式记录所选模型的 `providerID` 和 `id`。插件不保存录音或提供方凭据。
 
-- OpenCode 路径通过 `GET /api/model?types=transcription&types=chat` 列出候选。确认后调用 `POST /api/experimental/generate/transcription`，请求体只含 `model` 和 `audio`（`mime: audio/wav` 与 Base64 编码的 `data`）。SDK 解包后读取 `text`。
+- OpenCode 路径通过 `GET /api/model?types=transcription&types=chat` 列出候选。确认后调用 `POST /api/experimental/generate/transcription`，请求体只含 `model` 和 `audio`（`mime: audio/wav` 与 Base64 编码的 `data`）。SDK 解包后要求 `text` 为字符串。空白结果、响应格式异常和提供方鉴权失败有[独立提示](VOICE.md#松开后没有文字)。插件不展示提供方的原始错误内容。
 - 本机路径向用户确认的 `whisper-cli` 标准输入写入 16 kHz 单声道 PCM16 WAV，从标准输出读取 JSON。GPU 初始化未验证通过时不传入音频。用户明确允许 CPU 时可在 GPU 候选全部失败后使用 CPU。
 
 模式状态文件（原子写入）：

@@ -160,11 +160,43 @@ test("an older TUI without the storage contract still loads existing commands wi
   dispose();
 });
 
-test("the pinned OpenCode SDK lists voice models and unwraps the transcription HTTP envelope", async () => {
+async function openCodeSDK() {
   // Exercise the client used by the actual plugin SDK, with the network replaced.
   const manifest = new URL("../../plugin-gui/package.json", import.meta.url);
   const sdk = import.meta.resolve("@opencode/plugin/tui", fileURLToPath(manifest));
   const { OpenCode } = await import(import.meta.resolve("@opencode/client", fileURLToPath(sdk)));
+  return OpenCode;
+}
+
+test("a successful empty response, a malformed response and a provider login error stay distinct", async () => {
+  const OpenCode = await openCodeSDK();
+  const replies = [
+    Response.json({ data: { text: "", tokens: { input: 105, output: 6 } } }),
+    Response.json({ data: { text: 42, native: "private_details" } }),
+    Response.json({ data: {} }),
+    Response.json({
+      _tag: "ProviderRequestError", providerID: "example", reason: "authentication", status: 401, message: "private_details",
+    }, { status: 502 }),
+    Response.json({ message: "private_details", reason: "authentication" }, { status: 502 }),
+  ];
+  let calls = 0;
+  const client = OpenCode.make({
+    baseUrl: "https://fixture.invalid",
+    async fetch() { return replies[calls++]; },
+  });
+  const request = () => transcribe(client, selected, audio, new AbortController().signal);
+  expect(await request()).toBe("");
+  for (const expected of [/invalid.*response/i, /invalid.*response/i, /sign in.*\/connect/i, /OpenCode transcription failed/]) {
+    const result = await request().catch((error: Error) => error);
+    expect(result).toBeInstanceOf(Error);
+    expect(result.message).toMatch(expected);
+    expect(result.message).not.toContain("private_details");
+  }
+  expect(calls).toBe(replies.length);
+});
+
+test("the pinned OpenCode SDK lists voice models and unwraps the transcription HTTP envelope", async () => {
+  const OpenCode = await openCodeSDK();
   const calls: unknown[] = [];
   const client = OpenCode.make({
     baseUrl: "https://fixture.invalid",

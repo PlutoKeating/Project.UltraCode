@@ -149,16 +149,19 @@ export function mountVoiceInput(ctx, io, time = clock) {
     if (!active.mic || !valid(active)) return finish()
     time.clear(deadline)
     deadline = time.set(() => finish("Transcription timed out"), 120000)
-    io.status("Transcribing…")
+    io.status("Preparing…")
     try {
       const audio = await active.mic.stop()
       if (!valid(active)) return failIfCurrent(active)
       const send = await active.prepared
       if (!valid(active)) return failIfCurrent(active)
+      io.status("Transcribing…")
       const result = send ? await send(audio) : await io.transcribe(JSON.parse(active.choice), audio, active.abort.signal)
       if (!valid(active)) return failIfCurrent(active)
-      const text = result?.trim()
-      if (!text) return finish("No speech detected")
+      const text = result.trim()
+      if (!text) return finish(send
+        ? "Local model returned no text."
+        : "Model returned no text. Try another in /voice.")
       finish()
       active.editor.insertText(text)
     } catch (error) {

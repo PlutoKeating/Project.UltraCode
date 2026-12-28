@@ -28,14 +28,19 @@ export async function transcribe(client, selection, audio, signal) {
     throw new Error("Choose a voice model with /voice")
   }
   const { providerID, id } = selection.model
+  let result
   try {
-    const result = await client.experimental.generate.transcription({ model: { providerID, id }, audio }, { signal })
-    return result.text
-  } catch {
+    result = await client.experimental.generate.transcription({ model: { providerID, id }, audio }, { signal })
+  } catch (error) {
     signal.throwIfAborted()
     // Never expose a provider's response or request body in the UI.
-    throw new Error("OpenCode transcription failed. Check the model in /voice.")
+    if (error?._tag === "ProviderRequestError" && error.reason === "authentication") {
+      throw new Error("Voice authentication failed. Sign in with /connect.")
+    }
+    throw new Error("OpenCode transcription failed. Check /voice.")
   }
+  if (typeof result?.text !== "string") throw new Error("Invalid OpenCode transcription response.")
+  return result.text
 }
 
 async function chooseRemote(ctx) {

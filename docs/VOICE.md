@@ -17,6 +17,19 @@ UltraCode 1.5.0 已在 OpenCode 2.6.7 上验证。已有用户运行 `ultracode 
 
 2.3.2–2.5.x 的终端可选本机模式。没有可选模型时，先在 OpenCode 中连接提供方或改选本机。插件不替用户选择云服务，不会把本机失败的录音转交给另一条路径。插入后，文字跟随宿主已有的草稿、撤销和提交规则。
 
+### 松开后没有文字
+
+UltraCode 1.5.0 的 `No speech detected` 同时用于录音电平不足和模型返回空文本。麦克风有信号时，先用 `/voice` 核对所选模型。支持音频输入的聊天模型可能返回空字符串。优先选择 **Transcription** 分组里的专用模型，或使用本机模式。
+
+当前源码将两步分开。松手后先检查录音并等待本机引擎就绪，显示 **Transcribing…** 时才开始转写。以下情况都会保留原草稿，不自动重发录音。
+
+| 提示 | 处理方法 |
+| --- | --- |
+| `No audio from microphone`、`Recording too short` 或 `Microphone too quiet` | 分别检查默认输入设备、按住空格的时长、麦克风音量。这些录音没有交给模型。 |
+| `Model returned no text` 或 `Local model returned no text` | 模型已处理请求但没有返回可插入的文字。看到 **Listening** 再说完整的一句。若仍复现，用 `/voice` 选择适合当前语言的模型。 |
+| `Voice authentication failed` | 在 OpenCode 中用 `/connect` 核对所选提供方的登录与访问权限。列表中的模型仍可能需要单独授权。 |
+| `OpenCode transcription failed` 或 `Invalid OpenCode transcription response` | 检查服务连通性、版本及所选模型。后者表示响应缺少有效的 `text` 字段。 |
+
 ### 准备本机听写
 
 使用 [whisper.cpp 1.9.6 的 GPU 构建说明](https://github.com/ggml-org/whisper.cpp/blob/v1.9.6/README.md#nvidia-gpu-support)和[多语模型表](https://github.com/ggml-org/whisper.cpp/blob/v1.9.6/models/README.md)。NVIDIA 可用 CUDA，AMD 可用 HIP，跨厂商可用 Vulkan，macOS 可用 Metal。安装包须包含对应后端及其动态库。中文可选 [ggml-large-v3-turbo-q5_0.bin](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin)，文件约 547 MiB。带 `.en` 的模型只支持英语。

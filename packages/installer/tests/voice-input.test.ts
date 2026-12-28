@@ -159,6 +159,44 @@ test("raw repeats rewind only new spaces, release by idle gap inserts at the ori
   expect(t.time.jobs.size).toBe(0);
 });
 
+test("recordings rejected at release never show Transcribing or reach the model", async () => {
+  const t = setup();
+  t.io.capture = async () => ({ async stop() { throw new Error("Microphone too quiet"); } });
+  await t.hold();
+  t.release();
+  await settle();
+  expect(t.statuses).not.toContain("Transcribing…");
+  expect(t.errors).toEqual(["Microphone too quiet"]);
+  expect(t.transcripts).toHaveLength(0);
+  expect(t.target.plainText).toBe("中🙂  文");
+  t.dispose();
+});
+
+test("a model returning no text leaves the draft intact and never retries or switches providers", async () => {
+  for (const local of [false, true]) {
+    const t = setup();
+    if (local) Object.assign(t.io, {
+      selection: { kind: "local", file: "/private/model.bin" },
+      prepare: async () => async () => { t.log.push("local"); return "  \n"; },
+    });
+    await t.hold();
+    t.release();
+    await settle();
+    if (!local) t.transcripts[0]!.resolve("");
+    await settle();
+    expect(t.statuses).toContain("Transcribing…");
+    expect(t.statuses.at(-1)).toBe("");
+    expect(t.errors).toHaveLength(1);
+    expect(t.errors[0]).toMatch(local ? /local model returned no text/i : /model returned no text.*\/voice/i);
+    expect(t.errors[0]).not.toMatch(/microphone|speech|private/i);
+    expect(t.log).toEqual(["open", "stop", local ? "local" : "transcribe"]);
+    expect(t.target.plainText).toBe("中🙂  文");
+    expect(t.signals[0]?.aborted).toBe(true);
+    expect(t.time.jobs.size).toBe(0);
+    t.dispose();
+  }
+});
+
 test("Kitty repeated and release events finish directly even with an empty home prompt", async () => {
   const t = setup("", "");
   t.ui.route.type = "home";

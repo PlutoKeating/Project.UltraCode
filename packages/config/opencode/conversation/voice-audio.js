@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer"
 
 const rate = 16_000
 const header = 44
+const minimumFrames = rate * 0.02
 
 function wav(buffer, size) {
   buffer.write("RIFF", 0)
@@ -92,8 +93,10 @@ export async function startCapture(Audio, signal, onError) {
       const error = await done.promise
       signal.throwIfAborted()
       if (error) throw error
-      // Require at least 20 ms of audible samples to reject silence and isolated clicks.
-      if (audible < rate * 0.02) throw new Error("No speech detected")
+      // The level check rejects silence and isolated clicks. It cannot classify speech.
+      if (size === header) throw new Error("No audio from microphone. Check input device.")
+      if ((size - header) / 2 < minimumFrames) throw new Error("Recording too short. Hold Space longer.")
+      if (audible < minimumFrames) throw new Error("Microphone too quiet. Check input volume.")
       return wav(buffer, size)
     },
   }

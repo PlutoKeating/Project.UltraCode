@@ -77,14 +77,25 @@ test("voice encodes 16 kHz mono PCM16 and drains the final partial block on rele
   expect(mic.errors).toEqual([]);
 });
 
-test("voice declines empty, silent, barely audible or single-click recordings", async () => {
-  for (const samples of [new Float32Array(), new Float32Array(1600), new Float32Array(1600).fill(0.0001), Float32Array.of(1)]) {
+test("voice distinguishes missing input, short taps and weak signals before transcription", async () => {
+  for (const [samples, message] of [
+    [new Float32Array(), /no audio from microphone/i],
+    [Float32Array.of(1), /too short/i],
+    [new Float32Array(319).fill(0.5), /too short/i],
+    [new Float32Array(1600), /microphone.*quiet/i],
+    [new Float32Array(1600).fill(0.0029), /microphone.*quiet/i],
+    [new Float32Array(1600).fill(0.5, 0, 319), /microphone.*quiet/i],
+  ] as const) {
     const mic = microphone();
     const take = await mic.start();
     mic.source.enqueue(samples);
-    await expect(take.stop()).rejects.toThrow(/speech|silent/i);
+    await expect(take.stop()).rejects.toThrow(message);
     expect(mic.engine.disposed).toBe(true);
   }
+  const mic = microphone();
+  const take = await mic.start();
+  mic.source.enqueue(new Float32Array(1600).fill(0.003, 0, 320));
+  expect((await take.stop()).mime).toBe("audio/wav");
 });
 
 test("voice accepts 60 seconds and rejects a single frame over the memory limit", async () => {
