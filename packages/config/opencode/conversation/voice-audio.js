@@ -2,7 +2,10 @@ import { Buffer } from "node:buffer"
 
 const rate = 16_000
 const header = 44
-const minimumFrames = rate * 0.02
+const frame = rate * 0.02
+const windowFrames = rate * 28
+const previewStep = rate * 1.6
+const tailFrames = rate * 0.16
 
 function wav(buffer, size) {
   buffer.write("RIFF", 0)
@@ -20,7 +23,86 @@ function wav(buffer, size) {
   return { data: buffer.toString("base64", 0, size), mime: "audio/wav" }
 }
 
-export async function startCapture(Audio, signal, onError) {
+// Keep a single microphone open. Transcription runs separately and must never
+// stall the OpenTUI reader. Only whole, immutable WAVs cross that boundary.
+function recorder(sink) {
+  const buffer = Buffer.alloc(header + windowFrames * 2)
+  let frames = 0
+  let audible = 0
+  let delivered = false
+  let total = 0
+  let pending
+  let energy = 0
+  let peak = 0
+  let quiet = 0
+  let active = 0
+  let previewAt = previewStep
+
+  function boundary() {
+    // A release just after a cut would leave a tail too short to decode.
+    // Keep the previous part until we have enough audio for the next one.
+    if (pending && frames >= tailFrames) {
+      sink.write(wav(pending, pending.length))
+      pending = undefined
+      delivered = true
+    }
+    // Prefer pauses over cutting a word. Measure the relative drop in short
+    // frames so a steady fan need not fall below the absolute silence gate.
+    const power = energy / frame
+    energy = 0
+    peak = Math.max(power, peak * 0.985)
+    const floor = Math.max(0.003 ** 2, Math.min(0.032 ** 2, peak * 0.035))
+    quiet = power < floor ? quiet + frame : 0
+    if (!quiet) active += frame
+    // A tap or breath can pass the level check. Give short sounds context
+    // before decoding them independently. Release still accepts short words.
+    const pendingCount = sink.pending()
+    const pause = frames >= rate * 1.5 && quiet >= rate * 0.34
+    // A long lead-in must not make a dip between syllables a short pause.
+    const brief = quiet >= rate * 0.14 && frames >= rate * 4 && active >= rate * 3
+    // Keep the pause even if a preview is still decoding. Once a final is
+    // already waiting, batch further samples into longer windows instead.
+    const ready = sink.local ? pendingCount <= 1 : pendingCount === 0
+    const next = ready && active >= rate * 0.5 && (pause || brief || (!sink.local && frames >= rate * 6))
+    if (!next && frames < windowFrames) {
+      // Local previews only. A busy model skips updates, never the final audio.
+      if (!pendingCount && sink.local && frames >= previewAt && active >= rate * 1.1 && !quiet) {
+        sink.write(wav(buffer, header + 2 * frames), true)
+        previewAt = frames + previewStep
+      }
+      return
+    }
+    if (audible >= frame) pending = Buffer.from(buffer.subarray(0, header + 2 * frames))
+    frames = audible = peak = quiet = active = 0
+    previewAt = previewStep
+  }
+
+  function write(samples) {
+    total += samples.length
+    for (const sample of samples) {
+      const value = Math.max(-1, Math.min(1, sample))
+      if (Math.abs(value) >= 0.003) audible++
+      energy += value * value
+      buffer.writeInt16LE(Math.round(value * (value < 0 ? 32768 : 32767)), header + 2 * frames++)
+      if (frames % frame === 0) boundary()
+    }
+  }
+
+  function end() {
+    if (pending) {
+      const last = Buffer.concat([pending, buffer.subarray(header, header + 2 * frames)])
+      return wav(last, last.length)
+    }
+    if (audible >= frame) return wav(buffer, header + 2 * frames)
+    if (delivered) return
+    if (!total) throw new Error("No audio from microphone. Check input device.")
+    if (total < frame) throw new Error("Recording too short. Hold Space longer.")
+    throw new Error("Microphone too quiet. Check input volume.")
+  }
+  return { write, end }
+}
+
+export async function startCapture(Audio, signal, onError, sink) {
   signal.throwIfAborted()
   const done = Promise.withResolvers()
   let audio, stream, timeout
@@ -61,20 +143,12 @@ export async function startCapture(Audio, signal, onError) {
     throw new Error("Could not open the microphone. Check microphone access.")
   }
 
-  const buffer = Buffer.alloc(header + rate * 60 * 2)
-  let size = header
-  let audible = 0
+  const recording = recorder(sink)
   async function drain() {
     for await (const samples of stream.readable) {
       if (ended) return
       if (stream.getStats().framesDropped > 0n) return finish(new Error("Microphone dropped audio frames"))
-      if (size + samples.length * 2 > buffer.length) return finish(new Error("Voice recording exceeds 60 seconds"))
-      for (const sample of samples) {
-        const value = Math.max(-1, Math.min(1, sample))
-        if (Math.abs(value) >= 0.003) audible++
-        buffer.writeInt16LE(Math.round(value * (value < 0 ? 32768 : 32767)), size)
-        size += 2
-      }
+      recording.write(samples)
     }
     if (ended) return
     if (!stopping) return fail()
@@ -93,11 +167,7 @@ export async function startCapture(Audio, signal, onError) {
       const error = await done.promise
       signal.throwIfAborted()
       if (error) throw error
-      // The level check rejects silence and isolated clicks. It cannot classify speech.
-      if (size === header) throw new Error("No audio from microphone. Check input device.")
-      if ((size - header) / 2 < minimumFrames) throw new Error("Recording too short. Hold Space longer.")
-      if (audible < minimumFrames) throw new Error("Microphone too quiet. Check input volume.")
-      return wav(buffer, size)
+      return recording.end()
     },
   }
 }

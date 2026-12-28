@@ -77,12 +77,6 @@ export async function configureLocal(ctx, current) {
     ],
   })
   if (!policy) return
-  const allowed = await dialog.confirm({
-    title: "Keep audio on this device?",
-    message: "Run " + binary + " with " + file + ". Audio goes only to this local process. The draft receives the transcript.",
-    label: { confirm: "Allow", cancel: "Cancel" },
-  })
-  if (!allowed) return
   const help = await output(binary, ["--help"], localEnvironment(process.env))
   if (!["--device", "--no-gpu", "--output-json", "--ov-e-device"].every((flag) => help.includes(flag))) {
     return dialog.alert({ title: "Incompatible whisper-cli", message: "Use whisper.cpp 1.9.6 or a compatible GPU build." })
@@ -106,8 +100,8 @@ function transcript(output) {
   }).join("").replaceAll("\r\n", "\n")
 }
 
-// The CLI initializes before reading stdin. Keep the pipe empty until release
-// and until the decoder and weight buffer on the selected device are verified.
+// Each worker reads one WAV. Warm it during capture and keep stdin empty until
+// the decoder and weight buffer on the selected device are verified.
 function openWorker(config, signal, index, launch, env, discover) {
   const device = index === null ? ["--no-gpu"] : ["--device", String(index), "-oved", "GPU"]
   const child = launch(config.binary, [

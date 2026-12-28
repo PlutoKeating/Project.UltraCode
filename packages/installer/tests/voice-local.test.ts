@@ -26,16 +26,14 @@ test("the detected engine is editable, saved paths are reusable and cancelling n
     await writeFile(file, "");
     const dialog = {
       prompt(input: any) { shown.push(input); return input.value; },
-      select(input: any) { shown.push(input); return "gpu"; },
-      confirm(input: any) { shown.push(input); return false; },
+      select(input: any) { shown.push(input); return undefined; },
       alert() { throw new Error("no process should have been launched"); },
     };
     expect(await configureLocal({ ui: { dialog } }, { binary, file })).toBeUndefined();
     expect(shown[0].value).toBe(binary);
     expect(shown[1].value).toBe(file);
     expect(shown[2].options[0].value).toBe("gpu");
-    expect(shown[3].message).toContain(binary);
-    expect(shown[3].message).toContain(file);
+    expect(shown).toHaveLength(3);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -91,7 +89,7 @@ test("local engine runs without provider credentials or unrequested device mask 
   expect(env.LD_PRELOAD).toBeUndefined();
 });
 
-test("microphone bytes only enter a verified decoder via stdin after release", async () => {
+test("audio for each part only enters a verified decoder via stdin", async () => {
   const t = harness([gpu(0)]);
   const pending = t.run();
   await settle();

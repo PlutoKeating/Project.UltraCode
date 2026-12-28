@@ -53,15 +53,12 @@ async function chooseRemote(ctx) {
   if (!options.length) {
     return dialog.alert({ title: "No voice models", message: "Connect a transcription or audio chat model in OpenCode, then use /voice." })
   }
-  const model = await dialog.select({ title: "Transcription model", options })
-  if (!model) return
-  const allowed = await dialog.confirm({
-    title: "Send voice recordings?",
-    message: "Each recording will go to this OpenCode server and " + model.providerID + "/" + model.id +
-      ". Audio may leave this device and incur charges. Only the transcript is inserted into the draft.",
-    label: { confirm: "Allow", cancel: "Cancel" },
+  const model = await dialog.select({
+    title: "Send audio via OpenCode",
+    placeholder: "Search models · Each part may incur charges",
+    options,
   })
-  if (allowed) return { kind: "opencode", model }
+  if (model) return { kind: "opencode", model }
 }
 
 export function setupVoice(ctx, Audio, setStatus, local = { configure: configureLocal, prepare: prepareLocal }) {
@@ -80,7 +77,7 @@ export function setupVoice(ctx, Audio, setStatus, local = { configure: configure
         return await ctx.ui.dialog.alert({ title: "Voice input", message: "This terminal needs OpenCode with microphone support." })
       }
       const current = choice()
-      const description = current?.model ? current.model.providerID + "/" + current.model.id : "Choose a provider and model"
+      const description = current?.model ? current.model.providerID + "/" + current.model.id : "Send audio to a model"
       const kind = await ctx.ui.dialog.select({
         title: "Voice input · Hold Space",
         current: current?.kind,
@@ -96,7 +93,7 @@ export function setupVoice(ctx, Audio, setStatus, local = { configure: configure
       if (!selection) return
       await write((draft) => { draft.selection = selection })
       device = ""
-      ctx.ui.toast.show({ duration: 1500, message: kind === "off" ? "Voice input off" : "Hold Space to speak · Esc cancels" })
+      ctx.ui.toast.show({ duration: 1500, message: kind === "off" ? "Voice input off" : "Hold Space to speak · Esc stops" })
     } catch {
       error("Voice setup failed. Check your settings and try /voice again.")
     } finally {
@@ -116,7 +113,7 @@ export function setupVoice(ctx, Audio, setStatus, local = { configure: configure
   return mountVoiceInput(ctx, {
     choice,
     configure,
-    capture: (signal, fail) => startCapture(Audio, signal, fail),
+    capture: (signal, fail, sink) => startCapture(Audio, signal, fail, sink),
     transcribe: (selection, audio, signal) => transcribe(ctx.client, selection, audio, signal),
     prepare: (selection, signal) => local.prepare(selection, signal, (name, description) => {
       const next = description || name

@@ -47,7 +47,8 @@ function microphone() {
       return engine;
     },
   };
-  const start = () => startCapture(Audio, abort.signal, (error: Error) => errors.push(error));
+  const start = (sink: object = { local: false, pending: () => 0, write() { throw new Error("Unexpected segment"); } }) =>
+    startCapture(Audio, abort.signal, (error: Error) => errors.push(error), sink);
   return { start, Audio, engine, capture, source, abort, errors };
 }
 
@@ -98,19 +99,130 @@ test("voice distinguishes missing input, short taps and weak signals before tran
   expect((await take.stop()).mime).toBe("audio/wav");
 });
 
-test("voice accepts 60 seconds and rejects a single frame over the memory limit", async () => {
-  const minute = new Float32Array(960_000).fill(0.1);
-  for (const excess of [false, true]) {
+test("one open mic streams past two minutes without losing, duplicating or reordering a single sample", async () => {
+  const mic = microphone();
+  const parts: Buffer[] = [];
+  const write = (audio: { data: string }, preview = false) => {
+    expect(preview).toBe(false);
+    const wav = Buffer.from(audio.data, "base64");
+    expect(wav.readUInt32LE(40)).toBe(wav.length - 44);
+    expect(wav.length).toBeLessThanOrEqual(44 + 30 * 16000 * 2);
+    parts.push(wav.subarray(44));
+  };
+  const take = await mic.start({ local: false, pending: () => 0, write });
+  const samples = new Float32Array(125 * 16000 + 7777);
+  const expected = Buffer.alloc(samples.length * 2);
+  for (let i = 0; i < samples.length; i++) {
+    const value = -500 - i % 12037;
+    samples[i] = value / 32768;
+    expected.writeInt16LE(value, i * 2);
+  }
+  for (let i = 0; i < samples.length; i += 7319) mic.source.enqueue(samples.subarray(i, i + 7319));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  expect(parts.length).toBeGreaterThan(4);
+  expect(mic.engine.disposed).toBeFalse();
+  const tail = await take.stop();
+  if (tail) write(tail);
+  expect(Buffer.concat(parts).equals(expected)).toBeTrue();
+  expect(mic.errors).toEqual([]);
+  expect(mic.engine.disposed).toBeTrue();
+});
+
+test("local live updates grow until a pause, while remote audio is delivered just once", async () => {
+  for (const local of [true, false]) {
     const mic = microphone();
-    const take = await mic.start();
-    mic.source.enqueue(minute);
-    if (excess) {
-      mic.source.enqueue(Float32Array.of(0.1));
-      await expect(take.stop()).rejects.toThrow(/60|long/i);
-    } else {
-      expect(Buffer.from((await take.stop()).data, "base64").length).toBe(1_920_044);
+    const previews: number[] = [];
+    const parts: number[] = [];
+    const take = await mic.start({
+      local, pending: () => 0,
+      write(audio: { data: string }, preview = false) {
+        (preview ? previews : parts).push(Buffer.from(audio.data, "base64").readUInt32LE(40) / 2);
+      },
+    });
+    mic.source.enqueue(new Float32Array(16000 * 4).fill(0.15));
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    if (local) {
+      expect(previews.length).toBeGreaterThanOrEqual(2);
+      expect(previews[0]!).toBeLessThan(previews[1]!);
+    } else expect(previews).toEqual([]);
+    expect(parts).toEqual([]);
+    mic.source.enqueue(new Float32Array(8000).fill(0.001));
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(parts).toHaveLength(1);
+    mic.source.enqueue(new Float32Array(12003).fill(0.08));
+    const tail = await take.stop();
+    expect(parts[0]! + Buffer.from(tail.data, "base64").readUInt32LE(40) / 2).toBe(64000 + 8000 + 12003);
+  }
+});
+
+test("a short noise in the lead-in cannot turn into a separate dictated sentence", async () => {
+  const mic = microphone();
+  const parts: string[] = [];
+  const take = await mic.start({
+    local: true, pending: () => 0, write: () => parts.push("emitted"),
+  });
+  mic.source.enqueue(new Float32Array(32000).fill(0.01, 12000, 12800));
+  mic.source.enqueue(new Float32Array(3200).fill(0.15));
+  const audio = await take.stop();
+  expect(parts).toEqual([]);
+  expect(Buffer.from(audio.data, "base64").readUInt32LE(40)).toBe(35200 * 2);
+});
+
+test("a long lead-in does not turn a short mid-word dip into a sentence boundary", async () => {
+  const mic = microphone();
+  const final: string[] = [];
+  const take = await mic.start({
+    local: true, pending: () => 0,
+    write(_: unknown, preview = false) { if (!preview) final.push("cut"); },
+  });
+  mic.source.enqueue(new Float32Array(32000));
+  mic.source.enqueue(new Float32Array(35200).fill(0.12));
+  mic.source.enqueue(new Float32Array(2560));
+  mic.source.enqueue(new Float32Array(16000).fill(0.12));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  expect(final).toEqual([]);
+  mic.source.enqueue(new Float32Array(5120));
+  await take.stop();
+  expect(final).toEqual(["cut"]);
+});
+
+test("a pause while a local preview is decoding closes the phrase exactly at the pause", async () => {
+  const mic = microphone();
+  let pending = 0;
+  const sizes: number[] = [];
+  const take = await mic.start({
+    local: true, pending: () => pending,
+    write(audio: { data: string }, preview = false) {
+      if (!preview) sizes.push(Buffer.from(audio.data, "base64").readUInt32LE(40) / 2);
+      pending++;
+    },
+  });
+  mic.source.enqueue(new Float32Array(64000).fill(0.12));
+  mic.source.enqueue(new Float32Array(2240));
+  mic.source.enqueue(new Float32Array(16000).fill(0.12));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  expect(pending).toBe(2);
+  expect(sizes).toEqual([66240]);
+  const tail = await take.stop();
+  expect(Buffer.from(tail.data, "base64").readUInt32LE(40)).toBe(32000);
+});
+
+test("a busy decoder skips previews, emits bounded chunks and preserves even a one-sample tail", async () => {
+  for (const local of [false, true]) {
+    for (const extra of [0, 1, 1599]) {
+      const mic = microphone();
+      const sizes: number[] = [];
+      const write = (audio: { data: string }, preview = false) => {
+        expect(preview).toBeFalse();
+        sizes.push(Buffer.from(audio.data, "base64").readUInt32LE(40) / 2);
+      };
+      const take = await mic.start({ local, pending: () => 2, write });
+      mic.source.enqueue(new Float32Array(16000 * 84 + extra).fill(0.12));
+      const last = await take.stop();
+      if (last) write(last);
+      expect(sizes).toEqual([28 * 16000, 28 * 16000, 28 * 16000 + extra]);
+      expect(mic.errors).toEqual([]);
     }
-    expect(mic.engine.disposed).toBe(true);
   }
 });
 

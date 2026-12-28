@@ -85,13 +85,15 @@ function setup(prefix?: string, suffix?: string) {
   const errors: string[] = [];
   const statuses: string[] = [];
   const log: string[] = [];
+  let sink: { local: boolean; pending(): number; write(audio: { data: string }, preview?: boolean): void };
   const io = {
     selection: { kind: "opencode", model: "test" } as any,
     choice: () => io.selection,
     configure: () => { log.push("setup"); },
     status: (value: string) => statuses.push(value),
     error: (value: string) => errors.push(value),
-    async capture(signal: AbortSignal, _fail: (e: Error) => void) {
+    async capture(signal: AbortSignal, _fail: (e: Error) => void, next: typeof sink) {
+      sink = next;
       signals.push(signal);
       log.push("open");
       return { async stop() { log.push("stop"); return { data: "audio" }; } };
@@ -124,7 +126,7 @@ function setup(prefix?: string, suffix?: string) {
   }
   function release() { keys.emit("keyrelease", { name: "space", source: "kitty" }); }
   const cancel = () => commands.get("escape,ctrl+c").run();
-  return { press, hold, release, cancel, time, target, keys, renderer, io, dispose, signals, log, statuses, errors, transcripts, ui, session, commands };
+  return { press, hold, release, cancel, time, target, keys, renderer, io, dispose, signals, log, statuses, errors, transcripts, ui, session, commands, get sink() { return sink; } };
 }
 
 test("normal taps, rapid bursts, modified spaces and bracketed paste keep normal typing and never open audio", () => {
@@ -169,6 +171,238 @@ test("recordings rejected at release never show Transcribing or reach the model"
   expect(t.errors).toEqual(["Microphone too quiet"]);
   expect(t.transcripts).toHaveLength(0);
   expect(t.target.plainText).toBe("中🙂  文");
+  t.dispose();
+});
+
+test("holding for minutes streams into the cursor, drains slow segments in order and flushes the tail", async () => {
+  const t = setup("开头", "结尾");
+  await t.hold();
+  for (let i = 0; i < 1250; i++) t.press(100);
+  expect(t.errors).toEqual([]);
+  expect(t.signals[0]!.aborted).toBeFalse();
+  expect(t.sink.local).toBeFalse();
+  t.sink.write({ data: "audio" });
+  await settle();
+  expect(t.sink.pending()).toBe(1);
+  t.sink.write({ data: "audio" });
+  expect(t.transcripts).toHaveLength(1);
+  expect(t.statuses.at(-1)).toMatch(/Listening.*2 pending/);
+  t.transcripts[0]!.resolve("第一句。");
+  await settle();
+  expect(t.target.plainText).toBe("开头第一句。结尾");
+  expect(t.statuses.at(-1)).toContain("Listening");
+  expect(t.log).toEqual(["open", "transcribe", "transcribe"]);
+  t.press(30);
+  t.release();
+  await settle();
+  expect(t.log.at(-1)).toBe("stop");
+  expect(t.commands.get("return").enabled()).toBeTrue();
+  t.transcripts[1]!.resolve("第二句。");
+  await settle();
+  t.transcripts[2]!.resolve("最后。");
+  await settle();
+  expect(t.target.plainText).toBe("开头第一句。第二句。最后。结尾");
+  expect(t.commands.get("return").enabled()).toBeFalse();
+  expect(t.time.jobs.size).toBe(0);
+  expect(t.errors).toEqual([]);
+  t.dispose();
+});
+
+test("a backlog larger than the in-memory queue drains every WAV in order and closes on cancel", async () => {
+  for (const cancel of [false, true]) {
+    const t = setup("头", "尾");
+    const audio = Array.from({ length: 11 }, (_, index) => ({
+      data: Buffer.alloc(896044, index).toString("base64"), mime: "audio/wav",
+    }));
+    const seen: unknown[] = [];
+    const requests: Array<ReturnType<typeof Promise.withResolvers<string>>> = [];
+    t.io.transcribe = async (_, part) => {
+      seen.push(part);
+      const req = Promise.withResolvers<string>();
+      requests.push(req);
+      return req.promise;
+    };
+    await t.hold();
+    for (const part of audio) t.sink.write(part);
+    await settle();
+    expect(seen).toHaveLength(1);
+    expect(t.statuses.at(-1)).toContain("11 pending");
+    t.release();
+    await settle();
+    for (let i = 0; i <= audio.length; i++) {
+      if (cancel && i === 5) t.cancel();
+      requests[i]!.resolve("字");
+      await settle();
+      if (cancel && i === 5) break;
+    }
+    expect(seen).toEqual(cancel ? audio.slice(0, 6) : [...audio, { data: "audio" }]);
+    expect(t.target.plainText).toBe("头" + "字".repeat(cancel ? 5 : 12) + "尾");
+    expect(t.time.jobs.size).toBe(0);
+    expect(t.errors).toEqual([]);
+    t.dispose();
+  }
+});
+
+test("a failed local preview cannot stop the recording or lose its complete audio", async () => {
+  const t = setup("头", "尾");
+  let requests = 0;
+  Object.assign(t.io, {
+    selection: { kind: "local" },
+    prepare: async () => async () => {
+      if (++requests === 1) throw new Error("Local transcription failed");
+      return "完整";
+    },
+  });
+  await t.hold();
+  t.sink.write({ data: "preview" }, true);
+  await settle();
+  expect(t.signals[0]!.aborted).toBeFalse();
+  t.release();
+  await settle();
+  expect(t.target.plainText).toBe("头完整尾");
+  expect(t.errors).toEqual([]);
+  expect(t.log).toEqual(["open", "stop"]);
+  t.dispose();
+});
+
+test("a stalled preview or failed speculative warm-up cannot cancel queued phrases", async () => {
+  for (const stall of [true, false]) {
+    const t = setup("头", "尾");
+    const workers: AbortSignal[] = [];
+    const hung = Promise.withResolvers<string>();
+    Object.assign(t.io, {
+      selection: { kind: "local" },
+      prepare: async (_choice: unknown, signal: AbortSignal) => {
+        const n = workers.push(signal);
+        if (!stall && n === 2) throw new Error("Warm-up failed");
+        return async ({ data }: { data: string }) => stall && n === 1 ? hung.promise : data;
+      },
+    });
+    await t.hold();
+    t.sink.write({ data: "预览" }, true);
+    await settle();
+    expect(t.signals[0]!.aborted).toBeFalse();
+    t.sink.write({ data: "完整" });
+    for (let i = 0; i < 155; i++) t.press(100);
+    await settle();
+    expect(t.target.plainText).toBe("头完整尾");
+    expect(t.signals[0]!.aborted).toBeFalse();
+    if (stall) expect(workers[0]!.aborted).toBeTrue();
+    hung.resolve("过期");
+    t.release();
+    await settle();
+    expect(t.target.plainText).toBe("头完整audio尾");
+    expect(t.errors).toEqual([]);
+    expect(t.time.jobs.size).toBe(0);
+    t.dispose();
+  }
+});
+
+test("local partials revise only their own phrase, then keep earlier lines and intentional repetitions", async () => {
+  const t = setup("中🙂 ", " 后文");
+  const events = new EventEmitter();
+  Object.assign(t.target.editBuffer, { on: events.on.bind(events), off: events.off.bind(events) });
+  const original = t.target.insertText.bind(t.target);
+  t.target.insertText = (value: string) => {
+    original(value);
+    events.emit("content-changed");
+    queueMicrotask(() => events.emit("cursor-changed"));
+  };
+  const decoded: string[] = [];
+  Object.assign(t.io, {
+    selection: { kind: "local" },
+    prepare: async () => async ({ data }: { data: string }) => { decoded.push(data); return data; },
+  });
+  await t.hold();
+  expect(t.sink.local).toBeTrue();
+  for (const [data, partial, draft] of [
+    ["第", true, "第"],
+    ["第一局", true, "第一局"],
+    ["第一句。", false, "第一句。"],
+    ["再来", true, "第一句。再来"],
+    ["再来", false, "第一句。再来"],
+    ["再来", false, "第一句。再来再来"],
+    ["Hello", true, "第一句。再来再来Hello"],
+    ["Hello", false, "第一句。再来再来Hello"],
+    ["world", false, "第一句。再来再来Hello world"],
+  ] as const) {
+    t.sink.write({ data }, partial);
+    await settle();
+    expect(t.target.plainText).toBe("中🙂 " + draft + " 后文");
+    expect(t.signals[0]?.aborted).toBeFalse();
+    t.press(30);
+  }
+  t.cancel();
+  t.release();
+  await settle();
+  expect(decoded).toHaveLength(9);
+  expect(t.target.plainText).toBe("中🙂 第一句。再来再来Hello world 后文");
+  expect(t.errors).toEqual([]);
+  expect(events.listenerCount("content-changed")).toBe(0);
+  t.dispose();
+});
+
+test("defer previews that would fuse with a neighboring emoji or accent, and normalize editor newlines", async () => {
+  for (const [prefix, suffix, preview] of [
+    ["前", "👩后", "👨\u200d"],
+    ["前", "🇨🇳后", "🇺"],
+    ["前🇺", "后", "🇸"],
+    ["A", "B", "\u0301字"],
+  ] as const) {
+    const t = setup(prefix, suffix);
+    Object.assign(t.io, {
+      selection: { kind: "local" },
+      prepare: async () => async ({ data }: { data: string }) => data,
+    });
+    await t.hold();
+    t.sink.write({ data: preview }, true);
+    await settle();
+    expect(t.target.plainText).toBe(prefix + suffix);
+    t.sink.write({ data: "第一\r\n第二\r第三" });
+    await settle();
+    expect(t.target.plainText).toBe(prefix + "第一\n第二\n第三" + suffix);
+    t.dispose();
+  }
+});
+
+test("a complete emoji may be previewed before an existing emoji without ever taking its suffix", async () => {
+  const t = setup("前", "🙂后");
+  Object.assign(t.io, {
+    selection: { kind: "local" },
+    prepare: async () => async ({ data }: { data: string }) => data,
+  });
+  await t.hold();
+  t.sink.write({ data: "👩‍💻测试" }, true);
+  await settle();
+  expect(t.target.plainText).toBe("前👩‍💻测试🙂后");
+  t.sink.write({ data: "👨\u200d" });
+  await settle();
+  t.sink.write({ data: "继续" });
+  await settle();
+  expect(t.target.plainText).toBe("前👨\u200d 继续🙂后");
+  t.dispose();
+});
+
+test("report a missing part while still listening, keep earlier words, and allow later words", async () => {
+  const t = setup("前", "后");
+  await t.hold();
+  for (const value of ["刚才", "", " ", "继续"]) {
+    t.sink.write({ data: "audio" });
+    await settle();
+    t.transcripts.at(-1)!.resolve(value);
+    await settle();
+  }
+  expect(t.errors).toHaveLength(1);
+  expect(t.errors[0]).toContain("Model returned no text");
+  expect(t.statuses.at(-1)).toContain("Listening");
+  expect(t.target.plainText).toBe("前刚才继续后");
+  t.release();
+  await settle();
+  t.transcripts.at(-1)!.reject(new Error("OpenCode transcription failed"));
+  await settle();
+  expect(t.target.plainText).toBe("前刚才继续后");
+  expect(t.errors.at(-1)).toContain("OpenCode transcription failed");
+  expect(t.time.jobs.size).toBe(0);
   t.dispose();
 });
 
@@ -409,7 +643,7 @@ test("a delayed PTY batch still detects a hold, while a pasted or irregular burs
   t.dispose();
 });
 
-test("an explicit repeat waits for release even with slow repeats, a lost release discards audio", async () => {
+test("an explicit repeat tolerates slow repeats and a lost key-up still flushes the last words once", async () => {
   for (const lost of [false, true]) {
     const t = setup();
     t.press(0, { source: "kitty" });
@@ -421,8 +655,11 @@ test("an explicit repeat waits for release even with slow repeats, a lost releas
     if (lost) t.time.tick(4000);
     t.release();
     await settle();
-    expect(t.log).toEqual(lost ? ["open"] : ["open", "stop", "transcribe"]);
-    if (lost) expect(t.signals[0]?.aborted).toBe(true);
+    expect(t.log).toEqual(["open", "stop", "transcribe"]);
+    t.transcripts[0]!.resolve("末尾");
+    await settle();
+    expect(t.target.plainText).toBe("中🙂  末尾文");
+    expect(t.signals[0]?.aborted).toBeTrue();
     t.dispose();
   }
 });

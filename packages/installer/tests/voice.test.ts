@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
 import { readFile } from "node:fs/promises";
+import { setImmediate as settle } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { resolvePaths } from "../src/paths";
 import { assetsFor } from "../src/assets";
@@ -66,21 +67,22 @@ test("model discovery accepts enabled ASR or audio input chat, never speech outp
   expect(list.map((item: any) => item.value)).toEqual([model, ref("chat"), ref("chat2")]);
 });
 
-test("first setup requires provider, exact model and a separate audio destination confirmation", async () => {
+test("choosing the destination and exact model once is sufficient, dismissing the picker changes nothing", async () => {
   const h = setup();
   const dispose = h.mount();
   expect(h.storage).toEqual([["voice", { initial: {}, perServer: true }]]);
   expect(h.log).toEqual([]);
   expect(h.writes).toEqual([]);
-  h.answers.push("opencode", model, false);
+  h.answers.push("opencode", undefined);
   await h.configure();
   expect(h.writes).toEqual([]);
-  expect(h.confirmations[0].message).toContain("example/dictate");
-  expect(h.confirmations[0].message).toContain("OpenCode");
+  expect(h.selections[1].title).toMatch(/audio.*OpenCode/i);
+  expect(h.selections[1].options[0].title).toContain("example/dictate");
   expect(h.log).toEqual([{ types: ["transcription", "chat"] }]);
-  h.answers.push("opencode", model, true);
+  h.answers.push("opencode", model);
   await h.configure();
   expect(h.state.selection).toEqual(selected);
+  expect(h.confirmations).toEqual([]);
   expect(h.writes.length).toBe(1);
   expect(h.writes[0]).not.toContain("audio");
   h.answers.push("off");
@@ -209,7 +211,7 @@ test("the pinned OpenCode SDK lists voice models and unwraps the transcription H
   });
   const h = setup();
   h.ctx.client = client;
-  h.answers.push("opencode", model, true);
+  h.answers.push("opencode", model);
   const dispose = h.mount();
   await h.configure();
   expect(h.state.selection).toEqual(selected);
@@ -218,5 +220,95 @@ test("the pinned OpenCode SDK lists voice models and unwraps the transcription H
     ["GET", "/api/model", ["transcription", "chat"], null],
     ["POST", "/api/experimental/generate/transcription", [], { model, audio }],
   ]);
+  dispose();
+});
+
+test("one hold feeds the SDK disjoint WAVs, inserts before release and drains the queued tail", async () => {
+  const OpenCode = await openCodeSDK();
+  const h = setup();
+  h.state.selection = selected;
+  const requests: Array<ReturnType<typeof Promise.withResolvers<Response>>> = [];
+  const sizes: number[] = [];
+  h.ctx.client = OpenCode.make({
+    baseUrl: "https://fixture.invalid",
+    async fetch(input: string, init: RequestInit) {
+      const req = new Request(input, init);
+      expect(req.method).toBe("POST");
+      expect(new URL(req.url).pathname).toBe("/api/experimental/generate/transcription");
+      const body = await req.json() as { model: unknown; audio: typeof audio };
+      expect(body.model).toEqual(model);
+      expect(body.audio.mime).toBe("audio/wav");
+      const bytes = Buffer.from(body.audio.data, "base64");
+      expect(bytes.readUInt32LE(40)).toBe(bytes.length - 44);
+      sizes.push((bytes.length - 44) / 2);
+      const response = Promise.withResolvers<Response>();
+      requests.push(response);
+      return response.promise;
+    },
+  });
+  let draft = "首尾";
+  let offset = 1;
+  const editor = {
+    traits: { owner: "opencode", role: "prompt" },
+    editBuffer: { cellOffsetToStringIndex: (n: number) => n },
+    get plainText() { return draft; },
+    get logicalCursor() { return { row: 0, col: offset }; },
+    get cursorOffset() { return offset; },
+    insertText(value: string) {
+      draft = draft.slice(0, offset) + value + draft.slice(offset);
+      offset += value.length;
+    },
+    deleteRange(_: number, start: number, _row: number, end: number) {
+      draft = draft.slice(0, start) + draft.slice(end);
+      offset = start;
+    },
+  };
+  Object.assign(h.ctx.renderer, { currentFocusedEditor: editor });
+  Object.assign(h.ctx.keymap, { mode: { current: () => "base" } });
+  Object.assign(h.ctx.ui, { router: { current: () => ({ type: "home" }) } });
+  let source!: ReadableStreamDefaultController<Float32Array>;
+  const mic = new ReadableStream<Float32Array>({ start(c) { source = c; } });
+  let opened = 0, stopped = 0;
+  const capture = Object.assign(new EventEmitter(), {
+    readable: mic, getStats: () => ({ framesDropped: 0n }),
+    stop() { source.close(); stopped++; },
+  });
+  const Audio = {
+    prototype: { openCapture() {} },
+    create() {
+      opened++;
+      return Object.assign(new EventEmitter(), { openCapture: async () => capture, dispose() {} });
+    },
+  };
+  const statuses: string[] = [];
+  const dispose = setupVoice(h.ctx, Audio, (message: string) => statuses.push(message));
+  const key = { name: "space", preventDefault() {}, stopPropagation() {} };
+  h.keyInput.emit("keypress", key);
+  editor.insertText(" ");
+  h.keyInput.emit("keypress", { ...key, repeated: true });
+  await settle();
+  source.enqueue(new Float32Array(16000 * 7).fill(0.12));
+  await settle();
+  expect(sizes).toEqual([16000 * 6]);
+  requests[0]!.resolve(Response.json({ data: { text: "壹" } }));
+  await settle();
+  expect(draft).toBe("首壹尾");
+  expect(stopped).toBe(0);
+  source.enqueue(new Float32Array(16000 * 118 + 1).fill(0.12));
+  await settle();
+  expect(requests).toHaveLength(2);
+  h.keyInput.emit("keyrelease", key);
+  await settle();
+  expect(stopped).toBe(1);
+  for (let i = 1; i < 7; i++) {
+    requests[i]!.resolve(Response.json({ data: { text: "贰" } }));
+    await settle();
+  }
+  expect(sizes).toEqual([6, 6, 28, 28, 28, 28].map((n) => n * 16000).concat(16001));
+  expect(opened).toBe(1);
+  expect(h.confirmations).toEqual([]);
+  expect(h.notices).toEqual([]);
+  expect(statuses.at(-1)).toBe("");
+  expect(draft).toBe("首壹贰贰贰贰贰贰尾");
   dispose();
 });
