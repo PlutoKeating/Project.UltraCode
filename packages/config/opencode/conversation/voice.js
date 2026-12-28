@@ -111,6 +111,7 @@ export function setupVoice(ctx, Audio, setStatus, local = {}) {
       unpack: label("Checking engine…", "正在校验引擎…"),
       model: label("Whisper Turbo · 547 MiB", "多语模型 · 547 MiB"),
       verify: label("Checking model and device…", "正在验证模型和设备…"),
+      warm: label("Warming up GPU…", "正在预热显卡…"),
     }
     let failure
     try {

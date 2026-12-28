@@ -17,7 +17,7 @@
 - `release.ts`：6 平台资产解析、Bun `fetch()` 下载、SHA-256 校验与 Windows 无锁二进制自更新。
 - `opencode.ts`：跨平台查找官方 `opencode`、零前置自动安装/静默升级回退、基于 `upstream-baseline.json` 的 V2 契约底线校验（`>= 2.3.2` 且 `< 3.0.0`，对 `v2.4+` 零误报警告）与 CLI 透传。
 - `assets.ts`：将主/子角色、多触点对话插件（`package.json`、`rpc.js`、`goal-gate.js`、`onboarding.js`、`server.js`、`settings.js`、`tui.tsx`、`gui/` 及兼容旧版的 `gui-experimental.cjs`）、Ralph 模板及 Project.Projects 规范/playbooks 内嵌进单一二进制。
-- [终端听写](../../../docs/VOICE.md)的 `voice-download.js`、`voice-setup.js` 与输入、录音、设备选择和本地解码模块先于 `voice.js` 和 `tui.tsx` 写入。同步前检查整组脚本。用户改动与受管版本冲突时保留整组旧文件。没有旧入口时先报出冲突路径，避免生成引用缺失文件的导出。用户选择由宿主保存。连续听写沿用 OpenTUI 录音流和 Bun 内置的 SQLite 临时表，无需新增安装依赖。只有终端里选本地自动准备才下载引擎和权重。固定包及摘要见 [voice-setup.js](../../config/opencode/conversation/voice-setup.js)，首次准备与中断恢复见[说明](../../../docs/VOICE.md#首次准备与重复使用)。文件存入受管 `runtime/voice/`，CLI 卸载时随运行时清理，手动指定的外部文件不受影响。
+- [终端听写](../../../docs/VOICE.md)的 `voice-download.js`、`voice-setup.js` 与输入、录音、设备选择和本地解码模块先于 `voice.js` 和 `tui.tsx` 写入。同步前检查整组脚本。用户改动与受管版本冲突时保留整组旧文件。没有旧入口时先报出冲突路径，避免生成引用缺失文件的导出。用户选择由宿主保存。连续听写沿用 OpenTUI 录音流和 Bun 内置的 SQLite 临时表，无需新增安装依赖。只有终端里选本地自动准备才下载引擎和权重。GPU 通过设备校验后使用一段本地合成的静音预热，结果不进入输入框。固定包及摘要见 [voice-setup.js](../../config/opencode/conversation/voice-setup.js)，首次准备与中断恢复见[说明](../../../docs/VOICE.md#首次准备与重复使用)。文件存入受管 `runtime/voice/`，CLI 卸载时随运行时清理，手动指定的外部文件不受影响。
 - `guiContract(version)` 选择旧版 CJS、1.21 或 1.22 契约。先写入资源再发布导出。检测到本地冲突时保留原入口所依赖的文件。`doctor` 校验导出路径及 2.6+ 注册表中的 server、tui、gui、rpc 能力。
 - `paths.ts`：解析 Linux/macOS XDG 与 Windows `LOCALAPPDATA` 原生路径。
 - `fs.ts`：跨平台原子写入、SHA-256、安全文件名备份与 Windows `.old` 重命名替换原语。

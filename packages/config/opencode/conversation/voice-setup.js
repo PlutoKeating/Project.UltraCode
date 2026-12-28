@@ -5,6 +5,7 @@ import { chmod, mkdir, mkdtemp, readdir, rename, rm } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { promisify } from "node:util"
 import { dataHome } from "./prompts.js"
+import { silentPreview } from "./voice-audio.js"
 import { download, fileHash, SetupError } from "./voice-download.js"
 import { compatibleEngine, devices, localEnvironment, prepareLocal } from "./voice-local.js"
 
@@ -170,13 +171,19 @@ export async function setupLocal(signal, report, runtime = {}) {
     signal.throwIfAborted()
     const selection = { kind: "local", managed: true, binary, file, allowCPU: true }
     let device
-    // Use the real recording path up to decoder readiness. No microphone or
-    // transcription request is needed to verify allocation and load weights.
-    await (runtime.prepare ?? prepareLocal)(selection, AbortSignal.any([signal, probe.signal]), (id, name) => {
+    const checking = AbortSignal.any([signal, probe.signal, AbortSignal.timeout(120000)])
+    const send = await (runtime.prepare ?? prepareLocal)(selection, checking, (id, name) => {
       device = name || id
     })
-    signal.throwIfAborted()
+    checking.throwIfAborted()
     if (!device) throw new SetupError("engine")
+    // GPU drivers can compile kernels on first inference, after the decoder
+    // reports ready. Pay this cost here without opening the microphone.
+    if (device !== "CPU") {
+      report("warm")
+      await send(silentPreview())
+      checking.throwIfAborted()
+    }
     return { selection, device }
   } finally {
     probe.abort()

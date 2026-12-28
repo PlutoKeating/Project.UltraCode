@@ -23,6 +23,11 @@ function wav(buffer, size) {
   return { data: buffer.toString("base64", 0, size), mime: "audio/wav" }
 }
 
+export function silentPreview() {
+  const size = header + previewStep * 2
+  return wav(Buffer.alloc(size), size)
+}
+
 // Keep a single microphone open. Transcription runs separately and must never
 // stall the OpenTUI reader. Only whole, immutable WAVs cross that boundary.
 function recorder(sink) {

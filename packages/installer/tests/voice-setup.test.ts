@@ -33,7 +33,16 @@ function fixture() {
       expect(await readFile(selection.file, "utf8")).toBe(weights);
       workers.push(signal);
       notify("Vulkan1", "test GPU");
-      return () => { throw new Error("unexpected audio"); };
+      return async (audio: { mime: string; data: string }) => {
+        expect(audio.mime).toBe("audio/wav");
+        const wav = Buffer.from(audio.data, "base64");
+        expect(wav.toString("ascii", 0, 4)).toBe("RIFF");
+        expect(wav.readUInt32LE(24)).toBe(16000);
+        expect(wav.readUInt32LE(40)).toBe(wav.length - 44);
+        expect(wav.length).toBe(44 + 16000 * 1.6 * 2);
+        expect(wav.subarray(44).every((sample) => sample === 0)).toBe(true);
+        return "discarded";
+      };
     },
   };
   const start = (overrides = {}) => setupLocal(controller.signal, (step: string) => steps.push(step), { ...runtime, ...overrides });
@@ -79,13 +88,41 @@ test("an empty home prepares engine and model, releases the probe and reuses the
   const result = await t.start();
   expect(t.requests).toEqual([engine.urls[0]!, model.urls[0]!]);
   expect(t.steps[0]).toBe("devices");
-  expect(t.steps.at(-1)).toBe("verify");
+  expect(t.steps.slice(-2)).toEqual(["verify", "warm"]);
   expect(t.workers[0]?.aborted).toBe(true);
   expect(result).toMatchObject({ selection: { kind: "local", allowCPU: true, managed: true }, device: "test GPU" });
   expect(await t.start({ fetch: () => { throw new Error("offline"); } })).toEqual(result);
   await writeFile(join(dirname(result.selection.binary), "library"), "tampered backend");
   expect(await t.start()).toEqual(result);
   expect(t.requests).toEqual([engine.urls[0]!, model.urls[0]!, engine.urls[0]!]);
+});
+
+test("setup warms a GPU before reporting ready, and cancellation releases the worker and lock", async () => {
+  const t = fixture();
+  const began = Promise.withResolvers<void>();
+  const pending = t.start({ prepare: async (_config: unknown, signal: AbortSignal, notify: (id: string) => void) => {
+    notify("Vulkan0");
+    return async () => {
+      began.resolve();
+      await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }));
+    };
+  } });
+  const winner = await Promise.race([began.promise.then(() => "warming"), pending.then(() => "ready")]);
+  expect(winner).toBe("warming");
+  t.controller.abort();
+  await expect(pending).rejects.toThrow();
+  expect((await fixture().start()).device).toBe("test GPU");
+});
+
+test("CPU fallback does not run an extra inference and a failed GPU warm-up cannot be saved", async () => {
+  const t = fixture();
+  const prepare = (device: string) => async (_config: unknown, _signal: AbortSignal, notify: (id: string) => void) => {
+    notify(device);
+    return async () => { throw new Error("failed decode"); };
+  };
+  expect((await t.start({ prepare: prepare("CPU") })).device).toBe("CPU");
+  expect(t.steps.at(-1)).toBe("verify");
+  await expect(t.start({ prepare: prepare("Vulkan0") })).rejects.toThrow("failed decode");
 });
 
 test("unexpected extracted libraries and corrupt archives are rejected before executing anything", async () => {
